@@ -58,6 +58,14 @@ h2.sec span{color:var(--cyan)}
 footer{margin-top:56px;text-align:center;color:var(--mut);line-height:2.1;font-size:15px}
 footer a{color:var(--cyan);text-decoration:none;font-weight:800}
 .sig{font-weight:1000;letter-spacing:2px;color:var(--txt);font-size:18px}
+
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:20px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center;transition:.3s}
+.step:hover{transform:translateY(-6px);box-shadow:0 0 24px rgba(56,225,255,.35)}
+.step .ic{font-size:34px;display:block;animation:bob 3s ease-in-out infinite}
+.step b{display:block;margin:8px 0 4px}.step small{color:var(--mut);line-height:1.6;display:block}
+.card{transform-style:preserve-3d;will-change:transform}
+#soundBtn{position:fixed;bottom:20px;inset-inline-end:20px;z-index:20;width:60px;height:60px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:26px;cursor:pointer;backdrop-filter:blur(10px)}
 </style>
 </head>
 <body>
@@ -83,6 +91,8 @@ footer a{color:var(--cyan);text-decoration:none;font-weight:800}
   <h2 class="sec" data-ar="🎯 ألعابنا <span>المنشورة</span>" data-en="🎯 Our <span>Published Games</span>">🎯 ألعابنا <span>المنشورة</span></h2>
   <div class="grid" id="grid"></div>
 
+  <h2 class="sec" data-ar="🏭 خط إنتاج <span>الاستوديو</span>" data-en="🏭 Studio <span>Production Pipeline</span>">🏭 خط إنتاج <span>الاستوديو</span></h2>
+  <div class="pipe" id="pipe"></div>
   <div class="rule" data-ar="🛡️ قاعدة الاستوديو الصارمة: أي لعبة ما مختبرة اختباراً كاملاً — منطق ولعب فعلي — ما تننشر أبداً. كل لعبة هنا مختبرة، وكل لعبة جديدة تنضاف بعد اختبارها ونشرها." data-en="🛡️ Studio rule: no game is ever published without full testing — logic and real gameplay. Every game here is tested, and each new game joins only after testing and release.">🛡️ قاعدة الاستوديو الصارمة: أي لعبة ما مختبرة اختباراً كاملاً — منطق ولعب فعلي — ما تننشر أبداً. كل لعبة هنا مختبرة، وكل لعبة جديدة تنضاف بعد اختبارها ونشرها.</div>
 
   <footer>
@@ -134,7 +144,31 @@ function render(){
    </article>`).join("");
 }
 document.getElementById("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";render()};
-render();
+const PIPE=[
+ {ic:"🎨",ar:"Figma",en:"Figma",dAr:"تصميم الواجهات وHUD",dEn:"UI & HUD design"},
+ {ic:"🖼️",ar:"Canva",en:"Canva",dAr:"الهوية والغلاف",dEn:"Identity & covers"},
+ {ic:"💜",ar:"Lovable",en:"Lovable",dAr:"بناء وتجربة سريعة",dEn:"Rapid build & test"},
+ {ic:"🔁",ar:"Replit",en:"Replit",dAr:"نماذج واختبار",dEn:"Prototypes & QA"},
+ {ic:"🧪",ar:"اختبار كامل",en:"Full Testing",dAr:"ما مختبرة = ما تنزل",dEn:"Untested = unreleased"},
+ {ic:"▲",ar:"Vercel + GitHub",en:"Vercel + GitHub",dAr:"نشر حي سريع",dEn:"Fast live publishing"}];
+function renderPipe(){document.getElementById("pipe").innerHTML=PIPE.map(x=>`<div class="step"><span class="ic">${x.ic}</span><b>${lang==="ar"?x.ar:x.en}</b><small>${lang==="ar"?x.dAr:x.dEn}</small></div>`).join("")}
+const _r=render;render=function(){_r();renderPipe()};render();
+// card tilt + haptics
+document.addEventListener("pointermove",e=>{const c=e.target.closest(".card");document.querySelectorAll(".card").forEach(x=>{if(x!==c)x.style.transform=""});
+ if(c){const r=c.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
+ c.style.transform=`translateY(-10px) rotateY(${dx*8}deg) rotateX(${-dy*8}deg)`}});
+document.addEventListener("click",e=>{if(e.target.closest(".play")&&navigator.vibrate)navigator.vibrate(30)});
+// ambient sound (WebAudio, starts on tap)
+let AC=null,amb=null;
+document.getElementById("soundBtn").onclick=function(){
+ if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),lfo=AC.createOscillator(),lg=AC.createGain();
+  o.type="sine";o.frequency.value=110;o2.type="triangle";o2.frequency.value=164.8;
+  g.gain.value=0;lfo.frequency.value=.15;lg.gain.value=.015;lfo.connect(lg);lg.connect(g.gain);
+  o.connect(g);o2.connect(g);g.connect(AC.destination);o.start();o2.start();lfo.start();
+  amb={g,on:false};}
+ amb.on=!amb.on;amb.g.gain.linearRampToValueAtTime(amb.on?.035:0,AC.currentTime+.6);
+ this.textContent=amb.on?"🔊":"🔇";if(navigator.vibrate)navigator.vibrate(20);};
 // animated starfield / particles background
 const cv=document.getElementById("bg"),ctx=cv.getContext("2d");let W,H,stars=[];
 function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;
@@ -148,5 +182,6 @@ addEventListener("resize",resize);resize();
     ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fillStyle=`rgba(${s.h},${.45+.4*Math.sin(Date.now()/600+s.x)})`;ctx.fill();}
   requestAnimationFrame(loop);})();
 </script>
+<button id="soundBtn" aria-label="sound">🔇</button>
 </body>
 </html>
