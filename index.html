@@ -130,8 +130,9 @@ const GAMES=[
   titleAr:"قافلة الفرات: مهمة إنقاذ 1991",titleEn:"Euphrates Convoy: Rescue 1991",
   descAr:"قُد شاحنة إغاثة في صحراء ثلاثية الأبعاد على ضفاف الفرات. اجمع 10 صناديق إمداد وارجع للقاعدة قبل انتهاء الوقت، واحذر الألغام والدوريات.",
   descEn:"Drive a relief truck through a 3D desert on the Euphrates. Collect 10 supply crates and return to base in time — watch for mines and patrols.",
-  featsAr:["قيادة 3D","3 كاميرات","خريطة حية","تيربو"],featsEn:["3D Driving","3 Cameras","Live Map","Turbo"],
-  play:"https://murtaza-omr.github.io/euphrates-convoy-rescue-1991/",code:"https://github.com/Murtaza-omr/euphrates-convoy-rescue-1991"}
+  featsAr:["قيادة 3D","HUD جديد","غلاف Canva","طيور وغيوم"],featsEn:["3D Driving","New HUD","Canva Cover","Birds & Clouds"],
+  play:"https://murtaza-omr.github.io/euphrates-convoy-rescue-1991/",code:"https://github.com/Murtaza-omr/euphrates-convoy-rescue-1991",
+  mirror:"https://euphrates-convoy-rescue-1991.vercel.app/"}
 ];
 let lang="ar";
 function render(){
@@ -149,6 +150,7 @@ function render(){
        <div class="feats">${(lang==="ar"?g.featsAr:g.featsEn).map(f=>`<i>${f}</i>`).join("")}</div>
        <a class="play" href="${g.play}" target="_blank" rel="noopener">${lang==="ar"?"▶ العب الآن":"▶ Play Now"}</a>
        <a class="code" href="${g.code}" target="_blank" rel="noopener">${lang==="ar"?"💻 الكود على GitHub":"💻 Code on GitHub"}</a>
+       ${g.mirror?`<a class="code" href="${g.mirror}" target="_blank" rel="noopener">${lang==="ar"?"▲ نسخة بديلة Vercel":"▲ Vercel Mirror"}</a>`:""}
      </div>
    </article>`).join("");
 }
