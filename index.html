@@ -106,6 +106,7 @@ footer a{color:var(--cyan);text-decoration:none;font-weight:800}
   </footer>
 </div>
 
+<button id="soundBtn" aria-label="sound">🔇</button>
 <script>
 const GAMES=[
  {icon:"🛩️",cls:"a1",tagAr:"درونات 3D",tagEn:"3D Drones",
@@ -114,7 +115,14 @@ const GAMES=[
   descEn:"The first rebuilt game: a 3D city under smart-drone attack, anti-air cannon, shield dome, live radar, 10 waves and bosses on waves 5 and 10.",
   featsAr:["10 موجات","زعيم","رادار حي","درع طاقة"],featsEn:["10 Waves","Boss","Live Radar","Energy Shield"],
   play:"https://murtaza-omr.github.io/murtaza-game-studio/sky-sentinel/",code:"https://github.com/Murtaza-omr/sky-sentinel-drone-defense",
-  mirror:"https://sky-sentinel-drone-defense.vercel.app/"}
+  mirror:"https://sky-sentinel-drone-defense.vercel.app/"},
+ {icon:"🛡️",cls:"a1",tagAr:"درونات 3D v3",tagEn:"3D Drones v3",
+  titleAr:"حارس المدينة: صدّ الدرونات",titleEn:"Drone Shield Defender",
+  descAr:"مدينة 3D تحت هجوم درونات ذكية: مدفع مضاد وقبة درع، أسهم تهديد وكومبو وهيتماركر، غلاف Canva وواجهة Figma، زعيم كل 5 موجات ومتجر ترقيات.",
+  descEn:"A 3D city under smart-drone attack: anti-air cannon and shield dome, threat arrows, combo and hitmarker, Canva cover and Figma HUD, boss every 5 waves, upgrade shop.",
+  featsAr:["مدينة 3D","أسهم تهديد","كومبو","رادار"],featsEn:["3D City","Threat Arrows","Combo","Radar"],
+  play:"https://murtaza-omr.github.io/drone-shield-defender/",code:"https://github.com/Murtaza-omr/drone-shield-defender",
+  mirror:"https://drone-shield-defender.vercel.app/"}
 ];
 let lang="ar";
 function render(){
@@ -175,6 +183,5 @@ addEventListener("resize",resize);resize();
     ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fillStyle=`rgba(${s.h},${.45+.4*Math.sin(Date.now()/600+s.x)})`;ctx.fill();}
   requestAnimationFrame(loop);})();
 </script>
-<button id="soundBtn" aria-label="sound">🔇</button>
 </body>
 </html>
