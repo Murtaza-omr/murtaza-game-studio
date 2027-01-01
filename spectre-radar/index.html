@@ -90,11 +90,11 @@ const $=id=>document.getElementById(id);
 const cv=$('radar'),ctx=cv.getContext('2d'),banner=$('banner'),statusEl=$('status'),listEl=$('list'),barsEl=$('bars');
 for(let i=0;i<12;i++)barsEl.appendChild(document.createElement('i'));
 let signals=new Map(),sweep=0,known=new Set(),audio=null,soundOn=true,audioReady=false;
-function unlockAudio(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();audioReady=true}catch(e){}}
+let master=null;function unlockAudio(){try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();const comp=audio.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=12;master=audio.createGain();master.gain.value=1;master.connect(comp).connect(audio.destination)}if(audio.state==='suspended')audio.resume();audioReady=true}catch(e){}}
 addEventListener('pointerdown',unlockAudio);
-function tone(f,dur,type='sine',vol=.15,delay=0,slideTo=null){if(!soundOn||!audioReady)return;try{unlockAudio();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
-function sweepPing(){tone(1320,.55,'sine',.16,0,660)}
-function beep(n=2,f=1560){for(let i=0;i<n;i++)tone(f,.16,'square',.12,i*.22)}
+function tone(f,dur,type='sine',vol=.5,delay=0,slideTo=null){if(!soundOn||!audioReady)return;try{unlockAudio();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master||audio.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function sweepPing(){tone(1568,.7,'sine',.55,0,784);tone(3136,.35,'sine',.22,0,1568)}
+function beep(n=2,f=1760){for(let i=0;i<n;i++){tone(f,.22,'square',.42,i*.26);tone(f*2,.18,'sine',.25,i*.26)}}
 $('soundBtn').onclick=e=>{unlockAudio();soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';if(soundOn)sweepPing()};
 $('qrBtn').onclick=()=>{$('dev').classList.toggle('open');diag()};
 function hashAngle(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return(h%360)*Math.PI/180}
@@ -102,14 +102,16 @@ function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function addSignal(s){
   const id=s.bssid||s.id;if(!id)return;
   const isNew=!known.has(id);known.add(id);
-  signals.set(id,{...s,id,angle:hashAngle(id),dist:s.distance_m||Math.pow(10,(-40-s.rssi)/27),seen:Date.now()});
+  const prev=signals.get(id);
+  signals.set(id,{...s,id,angle:prev?prev.angle:hashAngle(id),dist:s.distance_m||(s.rssi?Math.pow(10,(-40-s.rssi)/27):0),seen:Date.now(),live:true});
   if(isNew&&s.drone){beep(4,1760);navigator.vibrate&&navigator.vibrate([200,100,200])}
   else if(isNew)beep(1,1240);
 }
 function renderList(){
   const arr=[...signals.values()].sort((a,b)=>b.rssi-a.rssi);
   const icons={wifi:'📶',lan:'🏠',bluetooth:'🔵'};
-  listEl.innerHTML=arr.map(s=>`<li data-id="${esc(s.id)}" class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${esc(s.ssid||'(مخفية)')} <small>${esc(s.kind||'')}</small><br><small>${s.ip?'IP: <b style="color:#4ade80">'+esc(s.ip)+'</b>':'IP: —'}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}</span></li>`).join('');
+  const kicon=k=>k&&k.includes('سيارة')?'🚗':k&&k.includes('دراجة')?'🚲':k&&k.includes('ثلاجة')?'🧊':k&&k.includes('تلفزيون')?'📺':k&&k.includes('راوتر')?'📡':k&&k.includes('هاتف')?'📱':k&&k.includes('حاسوب')?'💻':k&&k.includes('كاميرا')?'📷':k&&k.includes('ألعاب')?'🎮':k&&k.includes('ساعة')?'⌚':k&&k.includes('طابعة')?'🖨':k&&k.includes('منزلي')?'🏠':null;
+  listEl.innerHTML=arr.map(s=>`<li data-id="${esc(s.id)}" class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':((kicon(s.kind)||icons[s.source]||'📶')+' ')}${esc(s.ssid||'(مخفية)')} <small>${esc(s.kind||'')}</small><br><small>${s.ip?'IP: <b style="color:#4ade80">'+esc(s.ip)+'</b>':s.ipv6?'IPv6: <b style="color:#4ade80">'+esc(s.ipv6)+'</b>':'IP: — · MAC: '+esc(s.mac||s.id)}</small></span><span>${s.live?'● حي':'○ آخر التقاط'}${s.dist?' · ~'+s.dist.toFixed(0)+'م':''}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}</span></li>`).join('');
   const best=arr[0],level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
   [...barsEl.children].forEach((b,i)=>b.className=i<level?'on':'');
   const drones=arr.filter(s=>s.drone);
@@ -131,17 +133,18 @@ function draw(){
   ctx.strokeStyle='#ff2a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(sweep)*R,C+Math.sin(sweep)*R);ctx.stroke();
   const now=Date.now();
   for(const s of signals.values()){
-    if(now-s.seen>30000){signals.delete(s.id);continue}
-    const rr=Math.min(R-14,20+Math.log10(1+s.dist)/Math.log10(301)*R);
+    if(now-s.seen>7000){signals.delete(s.id);known.delete(s.id);continue}
+    const rr=s.dist?Math.min(R-14,20+Math.log10(1+s.dist)/Math.log10(301)*R):R*(.35+((s.angle*57)%40)/100);
     const x=C+Math.cos(s.angle)*rr,y=C+Math.sin(s.angle)*rr;
     s._x=x;s._y=y;
     let diff=(sweep-s.angle)%(Math.PI*2);if(diff<0)diff+=Math.PI*2;
-    const a=Math.max(.15,1-diff/(Math.PI*2));
+    const stale=s.live?1:Math.max(0,1-(now-s.seen)/7000);
+    const a=Math.max(.04,Math.pow(1-diff/(Math.PI*2),1.6))*stale;
     ctx.fillStyle=s.drone?`rgba(255,60,60,${a})`:s.source==='lan'?`rgba(74,222,128,${a})`:s.source==='bluetooth'?`rgba(96,165,250,${a})`:`rgba(255,170,170,${a})`;
     ctx.shadowColor='#ff2a2a';ctx.shadowBlur=s.drone?26:12;
     ctx.beginPath();ctx.arc(x,y,s.drone?13:9,0,7);ctx.fill();ctx.shadowBlur=0;
     ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='center';
-    ctx.fillText((s.ssid||s.id).slice(0,14),x,y-20);
+    if(a>.25)ctx.fillText((s.ssid||s.id).slice(0,14),x,y-20);
   }
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(C,C,7,0,7);ctx.fill();
   sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}
@@ -156,10 +159,12 @@ function showInfo(s){
   rows.push('<span class="k">النوع:</span> '+srcName+(s.kind?' · '+esc(s.kind):''));
   rows.push(s.ip
     ?'<span class="k">عنوان IP:</span> <span class="ip">'+esc(s.ip)+'</span>'+(s.ip_source?' <small>('+esc(s.ip_source)+')</small>':'')
-    :'<span class="k">عنوان IP:</span> غير متاح — هذا '+(s.drone?'الدرون':'الجهاز/الراوتر')+' مو متصل بشبكتنا، فما عنده IP يوصلنا. إذا اتصل بواي فاي البيت أو اتصلنا بشبكته يظهر IP الحقيقي هنا.');
+    :'<span class="k">عنوان IP:</span> ما إله IP يوصلنا — إشارة WiFi تبث MAC/BSSID بس، مو IP. معرفه الحقيقي جوّه. إذا اتصل بواي فاي البيت أو اتصلنا بشبكته يظهر IP الحقيقي هنا.');
+  if(s.ipv6)rows.push('<span class="k">IPv6:</span> <span dir="ltr">'+esc(s.ipv6)+'</span>');
   if(s.mac)rows.push('<span class="k">MAC/BSSID:</span> <span dir="ltr">'+esc(s.mac)+'</span>');
   if(s.vendor)rows.push('<span class="k">الشركة:</span> '+esc(s.vendor));
-  if(s.rssi)rows.push('<span class="k">قوة الإشارة:</span> '+s.rssi+' dBm · <span class="k">مسافة تقديرية:</span> ~'+s.dist.toFixed(0)+'م');
+  if(s.rssi)rows.push('<span class="k">قوة الإشارة:</span> '+s.rssi+' dBm'+(s.dist?' · <span class="k">مسافة تقديرية:</span> ~'+s.dist.toFixed(0)+'م':''));
+  rows.push('<span class="k">الحالة:</span> '+(s.live?'● حي — ملتقط هسه':'○ آخر التقاط قبل '+Math.round((Date.now()-s.seen)/1000)+' ثانية'));
   if(s.channel)rows.push('<span class="k">القناة:</span> '+s.channel+(s.band?' · '+esc(s.band):'')+(s.freq_mhz?' · '+s.freq_mhz+' MHz':''));
   if(s.security)rows.push('<span class="k">الأمان:</span> '+esc(s.security));
   if(s.hidden)rows.push('<span class="k">شبكة مخفية</span> (بلا اسم)');
@@ -220,9 +225,9 @@ function diag(){
 }
 function applySnapshot(d){
   store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim());
-  signals.clear();
+  for(const v of signals.values())v.live=false;
   (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi',mac:s.bssid}));
-  (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip,mac:v.mac,vendor:v.vendor,ip_source:v.ip?'على شبكتنا — جدول ARP':''}));
+  (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip,ipv6:v.ipv6,mac:v.mac,vendor:v.vendor,ip_source:v.ip_source||''}));
   if(selectedId&&signals.has(selectedId)&&$('info').classList.contains('open'))showInfo(signals.get(selectedId));
   renderList();
   statusEl.textContent='📡 مرتبط'+(d.laptop?' · '+d.laptop:'')+' · واي فاي '+(d.signals||[]).length+' · أجهزة '+(d.devices||[]).length+(d.error?' · الأدبتر: '+d.error:'');
