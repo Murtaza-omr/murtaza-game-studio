@@ -31,7 +31,15 @@ button:active{transform:scale(.97)}
 .pill.on{background:#07150c;color:#4ade80}
 .pill.wait{background:#2a1a05;color:#fbbf24}
 ul{list-style:none;margin:6px 4px;max-height:200px;overflow:auto}
-li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #222;font-size:13px}
+li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #222;font-size:13px;cursor:pointer}
+li:active{background:#1a0505}
+canvas{cursor:pointer}
+#info{display:none;margin:10px 4px;background:#120404;border:1px solid #c40000;border-radius:12px;padding:12px;font-size:14px;line-height:1.9}
+#info.open{display:block}
+#info h3{font-size:16px;color:#ff8080}
+#info .k{color:#999}
+#info .ip{font-size:17px;font-weight:800;color:#4ade80;direction:ltr;display:inline-block}
+#qrBtn{background:#c40000}
 li.drone{color:#ff8080;font-weight:700}
 small{color:#888}
 footer{text-align:center;color:#777;font-size:11px;margin-top:8px}
@@ -60,10 +68,11 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:8px}
 <div class="btns">
 <button id="directBtn">اتصال مباشر</button>
 <button id="soundBtn" class="alt">🔊</button>
-<button id="devBtn" class="alt">🛠 المطور</button>
+<button id="qrBtn">▦ رمز QR</button>
 </div>
+<div id="info"></div>
 <div id="dev">
-<b>🛠 نمط المطور — تشخيص الربط</b> <span class="pill" id="linkPill">غير مرتبط</span>
+<b>📷 امسح واربط جهازك</b> <span class="pill" id="linkPill">غير مرتبط</span>
 <div id="diag"></div>
 <div class="btns">
 <button id="checkBtn" class="alt">فحص الاتصال</button>
@@ -87,7 +96,7 @@ function tone(f,dur,type='sine',vol=.15,delay=0,slideTo=null){if(!soundOn||!audi
 function sweepPing(){tone(1320,.55,'sine',.16,0,660)}
 function beep(n=2,f=1560){for(let i=0;i<n;i++)tone(f,.16,'square',.12,i*.22)}
 $('soundBtn').onclick=e=>{unlockAudio();soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';if(soundOn)sweepPing()};
-$('devBtn').onclick=()=>{$('dev').classList.toggle('open');diag()};
+$('qrBtn').onclick=()=>{$('dev').classList.toggle('open');diag()};
 function hashAngle(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return(h%360)*Math.PI/180}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addSignal(s){
@@ -100,7 +109,7 @@ function addSignal(s){
 function renderList(){
   const arr=[...signals.values()].sort((a,b)=>b.rssi-a.rssi);
   const icons={wifi:'📶',lan:'🏠',bluetooth:'🔵'};
-  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${esc(s.ssid||'(مخفية)')} <small>${esc(s.kind||'')}${s.ip?' · '+s.ip:''}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}</span></li>`).join('');
+  listEl.innerHTML=arr.map(s=>`<li data-id="${esc(s.id)}" class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${esc(s.ssid||'(مخفية)')} <small>${esc(s.kind||'')}</small><br><small>${s.ip?'IP: <b style="color:#4ade80">'+esc(s.ip)+'</b>':'IP: —'}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}</span></li>`).join('');
   const best=arr[0],level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
   [...barsEl.children].forEach((b,i)=>b.className=i<level?'on':'');
   const drones=arr.filter(s=>s.drone);
@@ -125,6 +134,7 @@ function draw(){
     if(now-s.seen>30000){signals.delete(s.id);continue}
     const rr=Math.min(R-14,20+Math.log10(1+s.dist)/Math.log10(301)*R);
     const x=C+Math.cos(s.angle)*rr,y=C+Math.sin(s.angle)*rr;
+    s._x=x;s._y=y;
     let diff=(sweep-s.angle)%(Math.PI*2);if(diff<0)diff+=Math.PI*2;
     const a=Math.max(.15,1-diff/(Math.PI*2));
     ctx.fillStyle=s.drone?`rgba(255,60,60,${a})`:s.source==='lan'?`rgba(74,222,128,${a})`:s.source==='bluetooth'?`rgba(96,165,250,${a})`:`rgba(255,170,170,${a})`;
@@ -137,6 +147,44 @@ function draw(){
   sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}
 }
 draw();renderList();
+// --- Tap a radar point (or list row) for full info ---
+let selectedId=null;
+function showInfo(s){
+  if(!s)return;selectedId=s.id;
+  const srcName=s.drone?'🛸 طائرة مسيّرة':s.source==='lan'?'🏠 جهاز على شبكة البيت':s.source==='bluetooth'?'🔵 بلوتوث':'📶 شبكة WiFi';
+  const rows=[];
+  rows.push('<span class="k">النوع:</span> '+srcName+(s.kind?' · '+esc(s.kind):''));
+  rows.push(s.ip
+    ?'<span class="k">عنوان IP:</span> <span class="ip">'+esc(s.ip)+'</span>'+(s.ip_source?' <small>('+esc(s.ip_source)+')</small>':'')
+    :'<span class="k">عنوان IP:</span> غير متاح — هذا '+(s.drone?'الدرون':'الجهاز/الراوتر')+' مو متصل بشبكتنا، فما عنده IP يوصلنا. إذا اتصل بواي فاي البيت أو اتصلنا بشبكته يظهر IP الحقيقي هنا.');
+  if(s.mac)rows.push('<span class="k">MAC/BSSID:</span> <span dir="ltr">'+esc(s.mac)+'</span>');
+  if(s.vendor)rows.push('<span class="k">الشركة:</span> '+esc(s.vendor));
+  if(s.rssi)rows.push('<span class="k">قوة الإشارة:</span> '+s.rssi+' dBm · <span class="k">مسافة تقديرية:</span> ~'+s.dist.toFixed(0)+'م');
+  if(s.channel)rows.push('<span class="k">القناة:</span> '+s.channel+(s.band?' · '+esc(s.band):'')+(s.freq_mhz?' · '+s.freq_mhz+' MHz':''));
+  if(s.security)rows.push('<span class="k">الأمان:</span> '+esc(s.security));
+  if(s.hidden)rows.push('<span class="k">شبكة مخفية</span> (بلا اسم)');
+  $('info').innerHTML='<h3>'+(s.drone?'🛸 ':'')+esc(s.ssid||'(مخفية)')+'</h3>'+rows.join('<br>')
+    +'<div class="btns">'+(s.ip?'<button id="copyIp" class="alt">نسخ IP</button>':'')+'<button id="closeInfo" class="alt">إغلاق</button></div>';
+  $('info').classList.add('open');
+  $('closeInfo').onclick=()=>{$('info').classList.remove('open');selectedId=null};
+  const cp=$('copyIp');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(s.ip);cp.textContent='اننسخ ✓'};
+  $('info').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*680,y=(e.clientY-r.top)/r.height*680;
+  let best=null,bd=70;
+  for(const s of signals.values()){
+    if(s._x==null)continue;
+    const d=Math.hypot(s._x-x,s._y-y);
+    if(d<bd){bd=d;best=s}
+  }
+  if(best)showInfo(best);
+});
+listEl.addEventListener('click',e=>{
+  const li=e.target.closest('li[data-id]');
+  if(li)showInfo(signals.get(li.dataset.id));
+});
 // --- Laptop link ---
 const qs=new URLSearchParams(location.search);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -173,16 +221,18 @@ function diag(){
 function applySnapshot(d){
   store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim());
   signals.clear();
-  (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
-  (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
+  (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi',mac:s.bssid}));
+  (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip,mac:v.mac,vendor:v.vendor,ip_source:v.ip?'على شبكتنا — جدول ARP':''}));
+  if(selectedId&&signals.has(selectedId)&&$('info').classList.contains('open'))showInfo(signals.get(selectedId));
   renderList();
   statusEl.textContent='📡 مرتبط'+(d.laptop?' · '+d.laptop:'')+' · واي فاي '+(d.signals||[]).length+' · أجهزة '+(d.devices||[]).length+(d.error?' · الأدبتر: '+d.error:'');
   if(d.pair_code){
     $('codeIn').value=d.pair_code;
     const links=d.share_links||[];
     $('qrBox').innerHTML=links.length
-      ?'<div>امسح بكاميرا الآيفون:</div><img src="/api/qr.png?t='+Date.now()+'" alt="QR"><br><a href="'+links[0]+'">'+links[0]+'</a>'+(links[1]?'<br><a href="'+links[1]+'">'+links[1]+'</a>':'')
+      ?'<div>امسح بكاميرا هاتفك وادخل مباشرة:</div><img src="/api/qr.png?t='+Date.now()+'" alt="QR"><br><a href="'+links[0]+'">'+links[0]+'</a>'+(links[1]?'<br><a href="'+links[1]+'">'+links[1]+'</a>':'')
       :'<span class="warn">⚠️ '+(d.share_warning||'اللابتوب مو متصل بشبكة البيت — وصّله بواي فاي البيت.')+'</span>';
+    if(links.length&&!window._qrShown){window._qrShown=true;$('dev').classList.add('open')}
   }
   diag();
 }
@@ -206,7 +256,7 @@ function connect(){
   }
   setPill('جاري الربط…','wait');statusEl.textContent='جاري الربط…';diag();
   try{es=new EventSource(base()+'/api/events?code='+encodeURIComponent($('codeIn').value.trim()))}catch(e){es=null}
-  if(!es){pollOnce().catch(e=>{lastError=failReason(e);setPill('غير مرتبط','');statusEl.textContent='غير مرتبط — 🛠 المطور للتشخيص';diag()});return}
+  if(!es){pollOnce().catch(e=>{lastError=failReason(e);setPill('غير مرتبط','');statusEl.textContent='غير مرتبط — اضغط ▦ رمز QR';diag()});return}
   es.onmessage=e=>{linked=true;lastError='';reconnectMs=1000;setPill('مرتبط حياً ✓','on');try{applySnapshot(JSON.parse(e.data))}catch(_){}};
   es.onerror=()=>{
     if(es){es.close();es=null}
@@ -215,7 +265,7 @@ function connect(){
     .catch(e=>{lastError=failReason(e);log('fail: '+e.message);diag();
       if(e.message==='code'){store.set('spectreCode','');setPill('الرمز غلط ✗','');statusEl.textContent='الرمز غلط — أدخل رمز اللابتوب الجديد';return}
       setPill('غير مرتبط — يعيد…','');
-      statusEl.textContent=was?'انقطع — يعيد الربط…':'غير مرتبط — 🛠 المطور للتشخيص';
+      statusEl.textContent=was?'انقطع — يعيد الربط…':'غير مرتبط — اضغط ▦ رمز QR';
       setTimeout(connect,reconnectMs);reconnectMs=Math.min(15000,reconnectMs*2)});
   };
 }
