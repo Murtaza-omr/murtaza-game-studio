@@ -3,60 +3,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
 <title>SPECTRE — Signal Radar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#050505;color:#f5f5f5;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px}
-.device{width:min(440px,100%);background:linear-gradient(180deg,#141414,#0a0a0a);border:2px solid #2a2a2a;border-radius:26px;padding:18px 16px 12px;box-shadow:0 0 44px rgba(255,30,30,.16)}
-h1{font-size:15px;letter-spacing:3px;text-align:center}
-h2{font-size:12px;letter-spacing:4px;text-align:center;color:#ffb3b3;margin:2px 0 10px}
-canvas{display:block;margin:0 auto;width:min(340px,86vw);height:min(340px,86vw)}
+:root{--red:#ff2a2a;--red2:#c40000;--bg:#050505;--card:#101010;--line:#2a2a2a;--txt:#f5f5f5;--mut:#9a9a9a;--grn:#4ade80;--amb:#fbbf24;--blu:#60a5fa}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,'Segoe UI',Tahoma,sans-serif;min-height:100dvh;padding:12px 12px 104px}
+.wrap{width:min(980px,100%);margin:0 auto}
+header.top{text-align:center;padding:6px 0 10px}
+h1{font-size:17px;letter-spacing:4px}
+h2{font-size:11px;letter-spacing:4px;color:#ffb3b3;margin:2px 0 8px}
+#stateBadge{display:inline-block;padding:5px 16px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:2px;border:1px solid #7a1010;background:#3a0505;color:#ff8080}
+#stateBadge.live{border-color:#14532d;background:#07150c;color:var(--grn)}
+#stateBadge.sim{border-color:#92600a;background:#2a1a05;color:var(--amb)}
+section.sec{display:none;background:linear-gradient(180deg,#141414,#0a0a0a);border:2px solid var(--line);border-radius:22px;padding:16px 14px 12px;box-shadow:0 0 44px rgba(255,30,30,.13)}
+section.sec.on{display:block}
+.secT{font-size:14px;letter-spacing:2px;text-align:center}
+.secS{text-align:center;color:var(--mut);font-size:12px;margin:3px 0 12px}
+canvas#radar{display:block;margin:0 auto;width:min(380px,88vw);height:min(380px,88vw);cursor:pointer}
+#glBox{display:none;position:relative;margin:0 auto;width:min(560px,92vw);height:min(420px,80vw);border:1px solid #3a0d0d;border-radius:16px;overflow:hidden;background:#0a0202;touch-action:none}
+#glBox.on{display:block}
+#glBox canvas{display:block;width:100%;height:100%}
+#glTip{position:absolute;pointer-events:none;background:#000c;border:1px solid var(--red2);border-radius:8px;padding:3px 9px;font-size:12px;display:none;z-index:3}
+.note{text-align:center;color:var(--mut);font-size:11px;margin-top:6px}
 .banner{margin:12px 4px 8px;background:#3a0505;border:1px solid #7a1010;color:#ff6b6b;text-align:center;font-weight:800;letter-spacing:2px;padding:11px;border-radius:8px;font-size:16px}
-.banner.drone{background:#c40000;color:#fff;box-shadow:0 0 26px rgba(255,0,0,.75);animation:blink .5s 6}
-.banner.ok{background:#07150c;border-color:#14532d;color:#4ade80}
+.banner.drone{background:var(--red2);color:#fff;box-shadow:0 0 26px rgba(255,0,0,.75);animation:blink .5s 6}
+.banner.ok{background:#07150c;border-color:#14532d;color:var(--grn)}
+.banner.sim{background:#2a1a05;border-color:#92600a;color:var(--amb)}
 @keyframes blink{50%{filter:brightness(1.7)}}
 .bars{display:flex;gap:3px;justify-content:center;margin:6px 0}
 .bars i{width:16px;height:8px;background:#2a2a2a;border-radius:2px}
-.bars i.on{background:#ff2a2a;box-shadow:0 0 8px #ff2a2a}
+.bars i.on{background:var(--red);box-shadow:0 0 8px var(--red)}
 .status{text-align:center;color:#bbb;font-size:13px;min-height:20px}
-.btns{display:flex;gap:8px;margin:10px 4px}
-button{flex:1;background:#c40000;color:#fff;border:0;border-radius:10px;padding:13px 6px;font-size:14px;font-weight:700;cursor:pointer}
+.btns{display:flex;gap:8px;margin:10px 4px;flex-wrap:wrap}
+button{flex:1;background:var(--red2);color:#fff;border:0;border-radius:10px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;min-width:0}
 button.alt{background:#1c1c1c;border:1px solid #444}
+button.warn{background:#7a4a00}
 button:active{transform:scale(.97)}
+button:disabled{opacity:.45}
 .row{display:flex;gap:6px;margin:6px 4px}
-.row input{flex:1;min-width:0;background:#000;border:1px solid #444;color:#fff;border-radius:8px;padding:10px;font-size:13px;direction:ltr;text-align:left}
+.row input,.search{flex:1;min-width:0;background:#000;border:1px solid #444;color:#fff;border-radius:8px;padding:10px;font-size:13px;font-family:inherit}
+.row input{direction:ltr;text-align:left}
 .row input.code{flex:0 0 92px;text-align:center;letter-spacing:2px}
 .row button{flex:0 0 auto;padding:10px 14px}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#3a0505;color:#ff8080}
-.pill.on{background:#07150c;color:#4ade80}
-.pill.wait{background:#2a1a05;color:#fbbf24}
-ul{list-style:none;margin:6px 4px;max-height:200px;overflow:auto}
-li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #222;font-size:13px;cursor:pointer}
-li:active{background:#1a0505}
-canvas{cursor:pointer}
-#info{display:none;margin:10px 4px;background:#120404;border:1px solid #c40000;border-radius:12px;padding:12px;font-size:14px;line-height:1.9}
-#info.open{display:block}
-#info h3{font-size:16px;color:#ff8080}
-#info .k{color:#999}
-#info .ip{font-size:17px;font-weight:800;color:#4ade80;direction:ltr;display:inline-block}
-#qrBtn{background:#c40000}
+.pill.on{background:#07150c;color:var(--grn)}
+.pill.wait{background:#2a1a05;color:var(--amb)}
+.pill.sim{background:#2a1a05;color:var(--amb)}
+ul.lst{list-style:none;margin:6px 4px;max-height:340px;overflow:auto}
+ul.lst li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #222;font-size:13px;cursor:pointer;align-items:center}
+ul.lst li:active{background:#1a0505}
 li.drone{color:#ff8080;font-weight:700}
 small{color:#888}
-footer{text-align:center;color:#777;font-size:11px;margin-top:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:8px 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.card b{display:block;font-size:22px;color:#fff}
+.card span{font-size:11px;color:var(--mut)}
+.card.hot b{color:#ff6b6b}.card.good b{color:var(--grn)}.card.warnC b{color:var(--amb)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 4px}
+.chip{flex:0 0 auto;padding:7px 14px;border-radius:99px;background:#1c1c1c;border:1px solid #444;font-size:12px}
+.chip.on{background:var(--red2);border-color:var(--red2)}
+.empty{text-align:center;color:var(--mut);padding:22px 10px;font-size:13px;line-height:1.9}
+.kv{margin:6px 4px;font-size:13px;line-height:2}
+.kv .k{color:var(--mut)}
+.chart{width:100%;height:170px;display:block;background:#0a0202;border:1px solid #2a0d0d;border-radius:12px;margin:8px 0}
+select{width:100%;background:#000;border:1px solid #444;color:#fff;border-radius:8px;padding:11px;font-size:13px;font-family:inherit;margin:6px 0}
+.insight{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--red2);border-radius:12px;padding:11px 13px;margin:8px 4px;font-size:13px;line-height:1.85}
+.insight.good{border-inline-start-color:#14532d}.insight.warnI{border-inline-start-color:#92600a}
+.conf{display:inline-block;background:#1c1c1c;border:1px solid #444;border-radius:99px;padding:1px 9px;font-size:11px;color:var(--amb)}
 #dev{display:none;margin:10px 4px;background:#0d1117;border:1px solid #1f6feb;border-radius:12px;padding:12px;font-size:13px;line-height:2}
 #dev.open{display:block}
-#dev b{color:#58a6ff}
-#dev .ok{color:#4ade80}#dev .bad{color:#ff8080}#dev .warn{color:#fbbf24}
+#dev b{color:#58a6ff}#dev .ok{color:var(--grn)}#dev .bad{color:#ff8080}#dev .warn{color:var(--amb)}
 #devLog{font-size:11px;color:#8b949e;line-height:1.7;direction:ltr;text-align:left;max-height:110px;overflow:auto}
 #qrBox{text-align:center}
 #qrBox img{width:190px;height:190px;background:#fff;border-radius:10px;padding:6px}
 #qrBox a{color:#ff8080;word-break:break-all;font-size:12px}
+#infoWrap{display:none;position:fixed;inset:0;background:#000a;z-index:60;align-items:flex-end;justify-content:center}
+#infoWrap.open{display:flex}
+#info{background:#140404;border:1px solid var(--red2);border-radius:18px 18px 0 0;padding:16px;width:min(560px,100%);max-height:82dvh;overflow:auto;font-size:14px;line-height:1.95}
+#info h3{font-size:17px;color:#ff8080}
+#info .k{color:#999}
+#info .ip{font-size:17px;font-weight:800;color:var(--grn);direction:ltr;display:inline-block}
+#toasts{position:fixed;top:10px;inset-inline:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:70;pointer-events:none;padding:0 12px}
+.toast{background:#160404ee;border:1px solid var(--red2);color:#ffd7d7;border-radius:12px;padding:9px 16px;font-size:13px;font-weight:700;box-shadow:0 6px 24px #000c;max-width:560px;text-align:center}
+nav#tabs{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0a0a0af2;border-top:1px solid #331010;display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs::-webkit-scrollbar{display:none}
+nav#tabs button{flex:0 0 auto;background:none;border:0;color:#aaa;font-size:10px;font-weight:700;letter-spacing:.4px;padding:6px 10px;border-radius:12px;line-height:1.5}
+nav#tabs button i{display:block;font-style:normal;font-size:19px}
+nav#tabs button.on{color:#fff;background:#3a0505;box-shadow:inset 0 0 0 1px var(--red2)}
+.setRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #222;font-size:14px}
+.setRow small{display:block;margin-top:2px}
+.setRow button{flex:0 0 auto;padding:9px 16px;font-size:13px}
+input[type=range]{accent-color:var(--red);width:130px}
+footer{text-align:center;color:#777;font-size:11px;margin-top:10px}
+svg.topo{width:100%;height:auto;display:block}
+svg.topo text{fill:#ddd;font-size:13px;text-anchor:middle;font-family:inherit}
+svg.topo .nd{cursor:pointer}
 </style>
 </head>
 <body>
-<div class="device">
+<div class="wrap">
+<header class="top">
 <h1>SPECTRE</h1><h2>SIGNAL RADAR</h2>
+<span id="stateBadge">DISCONNECTED</span>
+</header>
+
+<section class="sec on" id="sec-main">
+<div class="secT">MAIN RADAR</div><div class="secS">الرادار الرئيسي</div>
 <canvas id="radar" width="680" height="680"></canvas>
+<div id="glBox"><div id="glTip"></div></div>
+<div class="note" id="glNote" style="display:none">الاتجاه موضع عرض فقط مو جغرافيا · المسافة تقدير من قوة الإشارة RSSI · اسحب للتدوير واضغط نقطة للمعلومات</div>
 <div class="banner" id="banner">بانتظار الإشارات</div>
 <div class="bars" id="bars"></div>
 <div class="status" id="status">غير مرتبط</div>
@@ -68,59 +126,212 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:8px}
 <div class="btns">
 <button id="directBtn">اتصال مباشر</button>
 <button id="soundBtn" class="alt">🔊</button>
+<button id="modeBtn" class="alt">🧊 3D</button>
 <button id="qrBtn">▦ رمز QR</button>
 </div>
-<div id="info"></div>
 <div id="dev">
 <b>📷 امسح واربط جهازك</b> <span class="pill" id="linkPill">غير مرتبط</span>
 <div id="diag"></div>
 <div class="btns">
 <button id="checkBtn" class="alt">فحص الاتصال</button>
-<button id="rescanBtn" class="alt">🔄 مسح فوري</button>
-<button id="pingBtn" class="alt">🔔 تنبيه</button>
+<button class="alt" data-ctl="rescan">🔄 مسح فوري</button>
+<button class="alt" data-ctl="ping">🔔 تنبيه</button>
 </div>
 <div id="qrBox"></div>
 <div id="devLog"></div>
 </div>
-<ul id="list"></ul>
+<ul class="lst" id="list"></ul>
+</section>
+
+<section class="sec" id="sec-wifi">
+<div class="secT">WI-FI INTELLIGENCE</div><div class="secS">شبكات الواي فاي الملتقطة فعلياً من الأدبتر</div>
+<div class="cards" id="wifiCards"></div>
+<input class="search" id="wifiSearch" placeholder="ابحث باسم الشبكة / BSSID / IP / الشركة…">
+<ul class="lst" id="wifiList"></ul>
+<div class="secS" style="margin-top:12px">توزيع القنوات (عدد الشبكات لكل قناة)</div>
+<canvas class="chart" id="chanChart" width="900" height="340"></canvas>
+<div class="kv" id="wifiSec"></div>
+</section>
+
+<section class="sec" id="sec-devices">
+<div class="secT">NETWORK DEVICES</div><div class="secS">أجهزة شبكة البيت والبلوتوث المكتشفة فعلياً</div>
+<div class="cards" id="devCards"></div>
+<input class="search" id="devSearch" placeholder="ابحث بالاسم / IP / MAC / النوع / الشركة…">
+<div class="chips" id="devChips">
+<button class="chip on" data-f="all">الكل</button>
+<button class="chip" data-f="lan">🏠 شبكة البيت</button>
+<button class="chip" data-f="bluetooth">🔵 بلوتوث</button>
+<button class="chip" data-f="drone">🛸 مسيّرة</button>
+<button class="chip" data-f="ip">إلها IP</button>
+</div>
+<ul class="lst" id="devList"></ul>
+</section>
+
+<section class="sec" id="sec-bt">
+<div class="secT">BLUETOOTH RADAR</div><div class="secS">بلوتوث اللابتوب + بلوتوث المتصفح (Web Bluetooth)</div>
+<div class="btns">
+<button id="btPickBtn">🔵 اختر جهاز بلوتوث</button>
+<button id="btScanBtn" class="alt">📡 مسح إعلانات BLE</button>
+</div>
+<div class="status" id="btStatus"></div>
+<ul class="lst" id="btList"></ul>
+</section>
+
+<section class="sec" id="sec-analyzer">
+<div class="secT">SIGNAL ANALYZER</div><div class="secS">تاريخ قوة الإشارة المرصود فعلياً على هذا الجهاز</div>
+<select id="anSel"></select>
+<canvas class="chart" id="rssiChart" width="900" height="340"></canvas>
+<div class="cards" id="anCards"></div>
+<div class="secS" style="margin-top:10px">ازدحام القنوات</div>
+<canvas class="chart" id="anChan" width="900" height="340"></canvas>
+<div class="kv" id="anNote"></div>
+</section>
+
+<section class="sec" id="sec-topo">
+<div class="secT">NETWORK TOPOLOGY</div><div class="secS">البوابة والأجهزة والشبكات الحقيقية — اضغط أي عقدة</div>
+<div id="topoBox"></div>
+<div class="note">المواضع للعرض فقط، مو خريطة مكانية</div>
+</section>
+
+<section class="sec" id="sec-ai">
+<div class="secT">AI INTELLIGENCE</div><div class="secS">استنتاجات قواعد من البيانات المرصودة فقط، مع ثقة التصنيف ودليلها</div>
+<div id="aiBox"></div>
+</section>
+
+<section class="sec" id="sec-history">
+<div class="secT">EVENT HISTORY</div><div class="secS">ظهور واختفاء مرصود فعلياً ومحفوظ على هذا الجهاز</div>
+<div class="chips" id="histChips">
+<button class="chip on" data-f="all">الكل</button>
+<button class="chip" data-f="appeared">ظهر</button>
+<button class="chip" data-f="disappeared">اختفى</button>
+<button class="chip" data-f="drone">🛸 مسيّرة</button>
+</div>
+<ul class="lst" id="histList" style="max-height:460px"></ul>
+<div class="btns">
+<button id="histExport" class="alt">⬇ تصدير JSON</button>
+<button id="histClear" class="alt">🗑 مسح التاريخ</button>
+</div>
+</section>
+
+<section class="sec" id="sec-hw">
+<div class="secT">HARDWARE MANAGER</div><div class="secS">الأدبتر واللابتوب وقدرات هذا المتصفح — كما تُبلَّغ فعلياً</div>
+<div id="hwBox"></div>
+<div class="btns">
+<button data-ctl="rescan">🔄 مسح فوري</button>
+<button data-ctl="ping" class="alt">🔔 تنبيه اللابتوب</button>
+<button id="hwCheck" class="alt">فحص الاتصال</button>
+</div>
+</section>
+
+<section class="sec" id="sec-settings">
+<div class="secT">SYSTEM SETTINGS</div><div class="secS">الإعدادات تنحفظ على هذا الجهاز</div>
+<div class="setRow"><div>🔊 الصوت<small>سونار كل لفة + تنبيه المسيّرة</small></div><button id="setSound" class="alt">شغال</button></div>
+<div class="setRow"><div>سرعة لفة الرادار</div><input type="range" id="setSweep" min="6" max="50" step="1"></div>
+<div class="setRow"><div>🔔 إشعارات الأحداث<small>مسيّرة أو جهاز جديد (إذن المتصفح)</small></div><button id="setNotify" class="alt">مطفية</button></div>
+<div class="setRow"><div>🧊 رادار ثلاثي الأبعاد<small>Three.js — يسقط للثنائي إذا ما توفر WebGL</small></div><button id="set3d" class="alt">2D</button></div>
+<div class="setRow"><div>📲 تثبيت التطبيق<small id="pwaNote">PWA من متصفحك</small></div><button id="setInstall" class="alt">تثبيت</button></div>
+<div class="setRow"><div>⚠ وضع المحاكاة<small>نقاط وهمية موسومة SIM للتجربة فقط — مو بيانات حقيقية</small></div><button id="simBtn" class="warn">تشغيل المحاكاة</button></div>
+<div class="setRow"><div>🗑 مسح بيانات الربط المحفوظة<small>IP اللابتوب والرمز على هذا الجهاز</small></div><button id="setClearLink" class="alt">مسح</button></div>
+</section>
+
 <footer>المطور مرتضى / Developer Mortada</footer>
 </div>
+
+<div id="toasts"></div>
+<div id="infoWrap"><div id="info"></div></div>
+<nav id="tabs"></nav>
 <script>
 const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const fmtT=t=>new Date(t).toLocaleString('ar-IQ',{hour12:false});
+function ago(t){const s=Math.max(0,Math.round((Date.now()-t)/1000));if(s<60)return'قبل '+s+' ث';const m=Math.round(s/60);if(m<60)return'قبل '+m+' د';const h=Math.round(m/60);if(h<48)return'قبل '+h+' س';return fmtT(t)}
+
+// ---------- settings ----------
+let cfg={sound:true,sweep:22,notify:false,mode3d:false};
+try{Object.assign(cfg,JSON.parse(store.get('spectreSettingsV1')||'{}'))}catch(e){}
+function saveCfg(){store.set('spectreSettingsV1',JSON.stringify(cfg))}
+
+// ---------- observed history (real sightings only, kept on this device) ----------
+let hist={events:[],rssi:{},first:{},last:{}};
+try{const h=JSON.parse(store.get('spectreHistV1')||'null');if(h&&h.events)hist=h}catch(e){}
+let histDirty=false;
+function saveHist(){if(!histDirty)return;histDirty=false;
+  hist.events=hist.events.slice(-400);
+  const ids=Object.keys(hist.last);
+  if(ids.length>220){ids.sort((a,b)=>hist.last[a]-hist.last[b]).slice(0,ids.length-220).forEach(id=>{delete hist.rssi[id];delete hist.first[id];delete hist.last[id]})}
+  store.set('spectreHistV1',JSON.stringify(hist))}
+setInterval(saveHist,4000);addEventListener('beforeunload',saveHist);
+function recordRssi(id,rssi,t){if(!rssi)return;const a=hist.rssi[id]||(hist.rssi[id]=[]);
+  const last=a[a.length-1];if(last&&t-last[0]<9000&&last[1]===rssi)return;
+  a.push([t,rssi]);if(a.length>160)a.splice(0,a.length-160);histDirty=true}
+function recordEvent(type,s,t){hist.events.push({t,type,id:s.id,name:s.ssid||s.name||s.id,source:s.source||'wifi',drone:!!s.drone,rssi:s.rssi||0});histDirty=true}
+
+// ---------- audio: sonar ping every lap, louder; drone alarm ----------
 const cv=$('radar'),ctx=cv.getContext('2d'),banner=$('banner'),statusEl=$('status'),listEl=$('list'),barsEl=$('bars');
 for(let i=0;i<12;i++)barsEl.appendChild(document.createElement('i'));
-let signals=new Map(),sweep=0,known=new Set(),audio=null,soundOn=true,audioReady=false;
-let master=null;function unlockAudio(){try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();const comp=audio.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=12;master=audio.createGain();master.gain.value=1;master.connect(comp).connect(audio.destination)}if(audio.state==='suspended')audio.resume();audioReady=true}catch(e){}}
+let signals=new Map(),sweep=0,known=new Set(),audio=null,audioReady=false,master=null;
+let soundOn=cfg.sound!==false;
+function unlockAudio(){try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();const comp=audio.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=12;master=audio.createGain();master.gain.value=1;master.connect(comp).connect(audio.destination)}if(audio.state==='suspended')audio.resume();audioReady=true}catch(e){}}
 addEventListener('pointerdown',unlockAudio);
-function tone(f,dur,type='sine',vol=.5,delay=0,slideTo=null){if(!soundOn||!audioReady)return;try{unlockAudio();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master||audio.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function tone(f,dur,type,vol,delay,slideTo){if(!soundOn||!audioReady)return;try{unlockAudio();const t=audio.currentTime+(delay||0),o=audio.createOscillator(),g=audio.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol||.5,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master||audio.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function sweepPing(){tone(1568,.7,'sine',.55,0,784);tone(3136,.35,'sine',.22,0,1568)}
-function beep(n=2,f=1760){for(let i=0;i<n;i++){tone(f,.22,'square',.42,i*.26);tone(f*2,.18,'sine',.25,i*.26)}}
-$('soundBtn').onclick=e=>{unlockAudio();soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';if(soundOn)sweepPing()};
-$('qrBtn').onclick=()=>{$('dev').classList.toggle('open');diag()};
-function hashAngle(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return(h%360)*Math.PI/180}
-function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function beep(n,f){n=n||2;f=f||1760;for(let i=0;i<n;i++){tone(f,.22,'square',.42,i*.26);tone(f*2,.18,'sine',.25,i*.26)}}
+function syncSoundBtns(){$('soundBtn').textContent=soundOn?'🔊':'🔇';$('setSound').textContent=soundOn?'شغال':'مطفي'}
+function setSound(on){soundOn=on;cfg.sound=on;saveCfg();syncSoundBtns();if(on){unlockAudio();sweepPing()}}
+$('soundBtn').onclick=()=>setSound(!soundOn);
+$('setSound').onclick=()=>setSound(!soundOn);
+
+// ---------- live state ----------
+let wifiArr=[],devicesArr=[],snap={},linked=false,simMode=false,lastSnapAt=0,selectedId=null;
+let webBt=[]; // devices picked/scanned via Web Bluetooth on THIS device
+function hashAngle(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return(h%360)*Math.PI/180}
 function addSignal(s){
   const id=s.bssid||s.id;if(!id)return;
   const isNew=!known.has(id);known.add(id);
   const prev=signals.get(id);
-  signals.set(id,{...s,id,angle:prev?prev.angle:hashAngle(id),dist:s.distance_m||(s.rssi?Math.pow(10,(-40-s.rssi)/27):0),seen:Date.now(),live:true});
+  signals.set(id,Object.assign({},s,{id,angle:prev?prev.angle:hashAngle(id),
+    dist:s.distance_m||(s.rssi?Math.pow(10,(-40-s.rssi)/27):0),seen:Date.now(),live:true}));
+  if(s.sim)return;
   if(isNew&&s.drone){beep(4,1760);navigator.vibrate&&navigator.vibrate([200,100,200])}
   else if(isNew)beep(1,1240);
 }
+const kicon=k=>!k?null:k.includes('سيارة')?'🚗':k.includes('دراجة')?'🚲':k.includes('ثلاجة')?'🧊':k.includes('تلفزيون')?'📺':k.includes('راوتر')?'📡':k.includes('هاتف')?'📱':k.includes('حاسوب')?'💻':k.includes('كاميرا')?'📷':k.includes('ألعاب')?'🎮':k.includes('ساعة')?'⌚':k.includes('طابعة')?'🖨':k.includes('منزلي')?'🏠':null;
+const srcIcon=s=>s.drone?'🛸':(kicon(s.kind)||({wifi:'📶',lan:'🏠',bluetooth:'🔵'}[s.source]||'📶'));
+function rowHTML(s){
+  return '<li data-id="'+esc(s.id)+'" class="'+(s.drone?'drone':'')+'"><span>'+srcIcon(s)+' '+esc(s.ssid||s.name||'(مخفية)')
+  +(s.sim?' <span class="pill sim">SIM</span>':'')+' <small>'+esc(s.kind||'')+'</small><br><small>'
+  +(s.ip?'IP: <b style="color:#4ade80">'+esc(s.ip)+'</b>':s.ipv6?'IPv6: <b style="color:#4ade80">'+esc(s.ipv6)+'</b>':'IP: — · MAC: '+esc(s.mac||s.id))
+  +'</small></span><span style="text-align:left;white-space:nowrap">'+(s.live===false?'○ آخر التقاط':'● حي')
+  +'<br><span dir="ltr"><small>'+[s.dist?'~'+Number(s.dist).toFixed(0)+'m':'',s.rssi?s.rssi+' dBm':'',
+    s.channel?'CH'+s.channel:'',s.band||''].filter(Boolean).join(' · ')+'</small></span></span></li>';
+}
 function renderList(){
-  const arr=[...signals.values()].sort((a,b)=>b.rssi-a.rssi);
-  const icons={wifi:'📶',lan:'🏠',bluetooth:'🔵'};
-  const kicon=k=>k&&k.includes('سيارة')?'🚗':k&&k.includes('دراجة')?'🚲':k&&k.includes('ثلاجة')?'🧊':k&&k.includes('تلفزيون')?'📺':k&&k.includes('راوتر')?'📡':k&&k.includes('هاتف')?'📱':k&&k.includes('حاسوب')?'💻':k&&k.includes('كاميرا')?'📷':k&&k.includes('ألعاب')?'🎮':k&&k.includes('ساعة')?'⌚':k&&k.includes('طابعة')?'🖨':k&&k.includes('منزلي')?'🏠':null;
-  listEl.innerHTML=arr.map(s=>`<li data-id="${esc(s.id)}" class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':((kicon(s.kind)||icons[s.source]||'📶')+' ')}${esc(s.ssid||'(مخفية)')} <small>${esc(s.kind||'')}</small><br><small>${s.ip?'IP: <b style="color:#4ade80">'+esc(s.ip)+'</b>':s.ipv6?'IPv6: <b style="color:#4ade80">'+esc(s.ipv6)+'</b>':'IP: — · MAC: '+esc(s.mac||s.id)}</small></span><span>${s.live?'● حي':'○ آخر التقاط'}${s.dist?' · ~'+s.dist.toFixed(0)+'م':''}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}</span></li>`).join('');
-  const best=arr[0],level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
+  const arr=[...signals.values()].sort((a,b)=>(b.rssi||-999)-(a.rssi||-999));
+  listEl.innerHTML=arr.map(rowHTML).join('')||'<li style="cursor:default"><span><small>لا نقاط حية هسه — اربط اللابتوب أو شغّل المحاكاة من الإعدادات</small></span></li>';
+  const best=arr.find(s=>s.rssi),level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
   [...barsEl.children].forEach((b,i)=>b.className=i<level?'on':'');
   const drones=arr.filter(s=>s.drone);
-  if(drones.length){banner.textContent='⚠ DRONE DETECTED';banner.className='banner drone'}
+  if(simMode){banner.textContent='⚠ SIMULATION — محاكاة';banner.className='banner sim'}
+  else if(drones.length){banner.textContent='⚠ DRONE DETECTED';banner.className='banner drone'}
   else if(arr.length){banner.textContent=arr.length+' SIGNALS';banner.className='banner ok'}
   else{banner.textContent='بانتظار الإشارات';banner.className='banner'}
+  updateBadge();
 }
+function updateBadge(){
+  const b=$('stateBadge');
+  if(simMode){b.textContent='SIMULATION';b.className='sim'}
+  else if(linked&&Date.now()-lastSnapAt<12000){b.textContent='LIVE DATA';b.className='live'}
+  else{b.textContent='DISCONNECTED';b.className=''}
+  b.id='stateBadge';
+}
+// ---------- 2D radar (original): red sweep, points fade out after 7s ----------
 function draw(){
   requestAnimationFrame(draw);
+  // sweep + sonar lap keep running in 3D and on other tabs; only painting pauses
+  sweep+=(cfg.sweep||22)/1000;
+  if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}
+  if(currentSec!=='main'||cfg.mode3d)return;
   const W=680,C=W/2,R=320;ctx.clearRect(0,0,W,W);
   ctx.fillStyle='#0a0202';ctx.beginPath();ctx.arc(C,C,R,0,7);ctx.fill();
   for(let i=1;i<=4;i++){ctx.strokeStyle='rgba(255,42,42,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(C,C,R*i/4,0,7);ctx.stroke()}
@@ -131,30 +342,38 @@ function draw(){
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,0,7);ctx.fill();
   }catch(e){ctx.fillStyle='rgba(255,40,40,.35)';ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,sweep,sweep+.7);ctx.closePath();ctx.fill()}
   ctx.strokeStyle='#ff2a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(sweep)*R,C+Math.sin(sweep)*R);ctx.stroke();
-  const now=Date.now();
+  const now=Date.now();let pruned=false;
   for(const s of signals.values()){
-    if(now-s.seen>7000){signals.delete(s.id);known.delete(s.id);continue}
+    if(now-s.seen>7000){signals.delete(s.id);known.delete(s.id);pruned=true;continue}
     const rr=s.dist?Math.min(R-14,20+Math.log10(1+s.dist)/Math.log10(301)*R):R*(.35+((s.angle*57)%40)/100);
     const x=C+Math.cos(s.angle)*rr,y=C+Math.sin(s.angle)*rr;
     s._x=x;s._y=y;
     let diff=(sweep-s.angle)%(Math.PI*2);if(diff<0)diff+=Math.PI*2;
     const stale=s.live?1:Math.max(0,1-(now-s.seen)/7000);
     const a=Math.max(.04,Math.pow(1-diff/(Math.PI*2),1.6))*stale;
-    ctx.fillStyle=s.drone?`rgba(255,60,60,${a})`:s.source==='lan'?`rgba(74,222,128,${a})`:s.source==='bluetooth'?`rgba(96,165,250,${a})`:`rgba(255,170,170,${a})`;
-    ctx.shadowColor='#ff2a2a';ctx.shadowBlur=s.drone?26:12;
+    ctx.fillStyle=s.sim?'rgba(251,191,36,'+a+')':s.drone?'rgba(255,60,60,'+a+')':s.source==='lan'?'rgba(74,222,128,'+a+')':s.source==='bluetooth'?'rgba(96,165,250,'+a+')':'rgba(255,170,170,'+a+')';
+    ctx.shadowColor=s.sim?'#fbbf24':'#ff2a2a';ctx.shadowBlur=s.drone?26:12;
     ctx.beginPath();ctx.arc(x,y,s.drone?13:9,0,7);ctx.fill();ctx.shadowBlur=0;
+    if(s.id===selectedId){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.stroke()}
     ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='center';
-    if(a>.25)ctx.fillText((s.ssid||s.id).slice(0,14),x,y-20);
+    if(a>.25){const nm=(s.ssid||s.name||s.id);ctx.fillText(((s.sim&&!/^SIM/.test(nm))?'SIM ':'')+nm.slice(0,14),x,y-20)}
   }
+  if(pruned)renderList();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(C,C,7,0,7);ctx.fill();
-  sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}
 }
-draw();renderList();
-// --- Tap a radar point (or list row) for full info ---
-let selectedId=null;
+// prune + badge freshness even when another tab is open / rAF paused
+setInterval(()=>{const now=Date.now();let p=false;
+  for(const s of signals.values())if(now-s.seen>7000){signals.delete(s.id);known.delete(s.id);p=true}
+  if(p)renderList();updateBadge();
+},2000);
+
+// ---------- info drawer: tap point/row anywhere ----------
+function findSignal(id){
+  return signals.get(id)||wifiArr.find(s=>s.id===id)||devicesArr.find(s=>s.id===id)||null;
+}
 function showInfo(s){
   if(!s)return;selectedId=s.id;
-  const srcName=s.drone?'🛸 طائرة مسيّرة':s.source==='lan'?'🏠 جهاز على شبكة البيت':s.source==='bluetooth'?'🔵 بلوتوث':'📶 شبكة WiFi';
+  const srcName=s.sim?'⚠ نقطة محاكاة SIM':s.drone?'🛸 طائرة مسيّرة':s.source==='lan'?'🏠 جهاز على شبكة البيت':s.source==='bluetooth'?'🔵 بلوتوث':'📶 شبكة WiFi';
   const rows=[];
   rows.push('<span class="k">النوع:</span> '+srcName+(s.kind?' · '+esc(s.kind):''));
   rows.push(s.ip
@@ -163,48 +382,60 @@ function showInfo(s){
   if(s.ipv6)rows.push('<span class="k">IPv6:</span> <span dir="ltr">'+esc(s.ipv6)+'</span>');
   if(s.mac)rows.push('<span class="k">MAC/BSSID:</span> <span dir="ltr">'+esc(s.mac)+'</span>');
   if(s.vendor)rows.push('<span class="k">الشركة:</span> '+esc(s.vendor));
-  if(s.rssi)rows.push('<span class="k">قوة الإشارة:</span> '+s.rssi+' dBm'+(s.dist?' · <span class="k">مسافة تقديرية:</span> ~'+s.dist.toFixed(0)+'م':''));
-  rows.push('<span class="k">الحالة:</span> '+(s.live?'● حي — ملتقط هسه':'○ آخر التقاط قبل '+Math.round((Date.now()-s.seen)/1000)+' ثانية'));
+  if(s.rssi)rows.push('<span class="k">قوة الإشارة:</span> '+s.rssi+' dBm'+(s.dist?' · <span class="k">مسافة تقديرية:</span> ~'+Number(s.dist).toFixed(0)+'م (تقدير من RSSI)':''));
+  rows.push('<span class="k">الحالة:</span> '+(s.live?'● حي — ملتقط هسه':'○ آخر التقاط '+(s.seen?ago(s.seen):'غير معروف')));
   if(s.channel)rows.push('<span class="k">القناة:</span> '+s.channel+(s.band?' · '+esc(s.band):'')+(s.freq_mhz?' · '+s.freq_mhz+' MHz':''));
   if(s.security)rows.push('<span class="k">الأمان:</span> '+esc(s.security));
   if(s.hidden)rows.push('<span class="k">شبكة مخفية</span> (بلا اسم)');
-  $('info').innerHTML='<h3>'+(s.drone?'🛸 ':'')+esc(s.ssid||'(مخفية)')+'</h3>'+rows.join('<br>')
-    +'<div class="btns">'+(s.ip?'<button id="copyIp" class="alt">نسخ IP</button>':'')+'<button id="closeInfo" class="alt">إغلاق</button></div>';
-  $('info').classList.add('open');
-  $('closeInfo').onclick=()=>{$('info').classList.remove('open');selectedId=null};
+  if(hist.first[s.id])rows.push('<span class="k">أول رصد على هذا الجهاز:</span> '+fmtT(hist.first[s.id])+' · <span class="k">آخر رصد:</span> '+ago(hist.last[s.id]||hist.first[s.id]));
+  const pts=(hist.rssi[s.id]||[]).length;
+  if(pts)rows.push('<span class="k">نقاط RSSI محفوظة:</span> '+pts+' (قسم SIGNAL ANALYZER)');
+  $('info').innerHTML='<h3>'+(s.drone?'🛸 ':'')+esc(s.ssid||s.name||'(مخفية)')+(s.sim?' <span class="pill sim">SIM</span>':'')+'</h3>'+rows.join('<br>')
+    +'<div class="btns">'+(s.ip?'<button id="copyIp" class="alt">نسخ IP</button>':'')
+    +(pts?'<button id="infoAn" class="alt">تحليل الإشارة</button>':'')
+    +'<button id="closeInfo" class="alt">إغلاق</button></div>';
+  $('infoWrap').classList.add('open');
+  $('closeInfo').onclick=closeInfo;
   const cp=$('copyIp');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(s.ip);cp.textContent='اننسخ ✓'};
-  $('info').scrollIntoView({behavior:'smooth',block:'nearest'});
+  const ia=$('infoAn');if(ia)ia.onclick=()=>{closeInfo();anId=s.id;showSec('analyzer')};
 }
+function closeInfo(){$('infoWrap').classList.remove('open');selectedId=null}
+$('infoWrap').addEventListener('click',e=>{if(e.target===$('infoWrap'))closeInfo()});
 cv.addEventListener('click',e=>{
   const r=cv.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width*680,y=(e.clientY-r.top)/r.height*680;
   let best=null,bd=70;
-  for(const s of signals.values()){
-    if(s._x==null)continue;
-    const d=Math.hypot(s._x-x,s._y-y);
-    if(d<bd){bd=d;best=s}
-  }
+  for(const s of signals.values()){if(s._x==null)continue;const d=Math.hypot(s._x-x,s._y-y);if(d<bd){bd=d;best=s}}
   if(best)showInfo(best);
 });
-listEl.addEventListener('click',e=>{
+document.addEventListener('click',e=>{
   const li=e.target.closest('li[data-id]');
-  if(li)showInfo(signals.get(li.dataset.id));
+  if(li&&!e.target.closest('#histList'))showInfo(findSignal(li.dataset.id));
 });
-// --- Laptop link ---
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;$('toasts').appendChild(t);setTimeout(()=>t.remove(),5200)}
+function notify(title,body){
+  toast(title+(body?' — '+body:''));
+  if(cfg.notify&&'Notification'in window&&Notification.permission==='granted'){
+    try{new Notification(title,{body:body||'',tag:'spectre-'+title})}catch(e){}
+  }
+}
+</script>
+<script>
+// ---------- laptop link (unchanged routes): SSE /api/events, poll /api/signals,
+// POST /api/control, GET /api/qr.png (localhost), IP + pairing code ----------
 const qs=new URLSearchParams(location.search);
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const sameOrigin=location.port==='8765';
 let host=qs.get('host')||(sameOrigin?location.host:'')||store.get('spectreHost')||'127.0.0.1:8765';
 let code=qs.get('code')||store.get('spectreCode')||'';
 $('hostIn').value=host;$('codeIn').value=code;
-let es=null,timer=null,reconnectMs=1000,linked=false,lastError='',lastTry='';
+let es=null,timer=null,reconnectMs=1000,lastError='',lastTry='',prevIds=null,prevSnapAt=0;
 function log(m){const el=$('devLog');el.innerHTML=(new Date().toLocaleTimeString('en-GB')+' '+esc(m)+'<br>')+el.innerHTML}
-function normCode(v){return v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'')}
+function normCode(v){return String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'')}
 function parseHost(){
   let h=$('hostIn').value.trim();
-  const m=h.match(/[?&]code=([0-9٠-٩]+)/); if(m)$('codeIn').value=normCode(m[1]);
+  const m=h.match(/[?&]code=([0-9٠-٩]+)/);if(m)$('codeIn').value=normCode(m[1]);
   h=h.replace(/^https?:\/\//i,'').replace(/[/?#].*$/,'');
-  $('hostIn').value=h; $('codeIn').value=normCode($('codeIn').value);
+  $('hostIn').value=h;$('codeIn').value=normCode($('codeIn').value);
   return h;
 }
 function base(){let h=parseHost();if(h&&!h.includes(':'))h+=':8765';return'http://'+h}
@@ -212,6 +443,7 @@ function hostOnly(){return base().replace('http://','').split(':')[0]}
 function isLoopback(){return['127.0.0.1','localhost','::1'].includes(hostOnly())}
 function mixedBlocked(){return location.protocol==='https:'&&!isLoopback()}
 function setPill(t,cls){$('linkPill').textContent=t;$('linkPill').className='pill '+(cls||'')}
+$('qrBtn').onclick=()=>{$('dev').classList.toggle('open');diag()};
 function diag(){
   const steps=[];
   steps.push('الصفحة: '+location.protocol+'//'+location.host);
@@ -223,29 +455,59 @@ function diag(){
   if(isLoopback()&&!sameOrigin)steps.push('<span class="warn">⚠️ 127.0.0.1 يعني هذا الجهاز نفسه، مو اللابتوب. أدخل IP اللابتوب الظاهر برابط المشاركة.</span>');
   $('diag').innerHTML=steps.join('<br>');
 }
+function normWifi(s){return Object.assign({},s,{id:s.bssid,source:'wifi',mac:s.bssid,dist:s.distance_m||0,live:true})}
+function normDev(v){return{id:v.id,ssid:v.name,name:v.name,rssi:v.rssi||0,distance_m:v.distance_m||0,dist:v.distance_m||0,
+  drone:!!v.drone,source:v.source||'lan',kind:v.kind||'',ip:v.ip||'',ipv6:v.ipv6||'',mac:v.mac||'',
+  vendor:v.vendor||'',ip_source:v.ip_source||'',sim:!!v.sim,live:true}}
 function applySnapshot(d){
-  store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim());
+  if(simMode&&!d._sim)return; // simulation is explicit; real data resumes when it stops
+  snap=d;lastSnapAt=Date.now();
+  if(!d._sim){store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim())}
+  wifiArr=(d.signals||[]).map(normWifi);
+  devicesArr=(d.devices||[]).map(normDev).concat(d._sim?[]:webBt);
+  if(d._sim){wifiArr.forEach(s=>s.sim=true);devicesArr.forEach(s=>s.sim=true)}
   for(const v of signals.values())v.live=false;
-  (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi',mac:s.bssid}));
-  (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip,ipv6:v.ipv6,mac:v.mac,vendor:v.vendor,ip_source:v.ip_source||''}));
-  if(selectedId&&signals.has(selectedId)&&$('info').classList.contains('open'))showInfo(signals.get(selectedId));
-  renderList();
-  statusEl.textContent='📡 مرتبط'+(d.laptop?' · '+d.laptop:'')+' · واي فاي '+(d.signals||[]).length+' · أجهزة '+(d.devices||[]).length+(d.error?' · الأدبتر: '+d.error:'');
-  if(d.pair_code){
+  wifiArr.forEach(addSignal);devicesArr.forEach(addSignal);
+  if(!d._sim)trackObserved(wifiArr.concat(devicesArr));
+  if(selectedId&&signals.has(selectedId)&&$('infoWrap').classList.contains('open'))showInfo(signals.get(selectedId));
+  renderList();renderCurrent();
+  statusEl.textContent=d._sim?'⚠ محاكاة — نقاط SIM وهمية للتجربة'
+    :'📡 مرتبط'+(d.laptop?' · '+d.laptop:'')+' · واي فاي '+wifiArr.length+' · أجهزة '+(d.devices||[]).length+(d.error?' · الأدبتر: '+d.error:'');
+  if(d.pair_code){ // disclosed by the laptop to localhost only
     $('codeIn').value=d.pair_code;
     const links=d.share_links||[];
     $('qrBox').innerHTML=links.length
-      ?'<div>امسح بكاميرا هاتفك وادخل مباشرة:</div><img src="/api/qr.png?t='+Date.now()+'" alt="QR"><br><a href="'+links[0]+'">'+links[0]+'</a>'+(links[1]?'<br><a href="'+links[1]+'">'+links[1]+'</a>':'')
-      :'<span class="warn">⚠️ '+(d.share_warning||'اللابتوب مو متصل بشبكة البيت — وصّله بواي فاي البيت.')+'</span>';
+      ?'<div>امسح بكاميرا هاتفك وادخل مباشرة:</div><img src="/api/qr.png?t='+Date.now()+'" alt="QR" onerror="this.style.display=\'none\'"><br><a href="'+esc(links[0])+'">'+esc(links[0])+'</a>'+(links[1]?'<br><a href="'+esc(links[1])+'">'+esc(links[1])+'</a>':'')
+      :'<span class="warn">⚠️ '+esc(d.share_warning||'اللابتوب مو متصل بشبكة البيت — وصّله بواي فاي البيت.')+'</span>';
     if(links.length&&!window._qrShown){window._qrShown=true;$('dev').classList.add('open')}
   }
   diag();
+}
+// appearance/disappearance + RSSI history from actually observed snapshots
+function trackObserved(all){
+  const t=Date.now(),ids=new Set(all.map(s=>s.id));
+  const baseline=!prevIds||t-prevSnapAt>45000;
+  for(const s of all){
+    if(!hist.first[s.id])hist.first[s.id]=t;
+    hist.last[s.id]=t;histDirty=true;
+    recordRssi(s.id,s.rssi,t);
+    if(!baseline&&!prevIds.has(s.id)){
+      recordEvent('appeared',s,t);
+      if(s.drone)notify('🛸 مسيّرة ظهرت',s.ssid||s.id);
+      else if(cfg.notify)notify('جهاز جديد ظهر',s.ssid||s.id);
+    }
+  }
+  if(!baseline)for(const id of prevIds)if(!ids.has(id)){
+    const old=findSignal(id)||{id,ssid:id};
+    recordEvent('disappeared',old,t);
+  }
+  prevIds=ids;prevSnapAt=t;
 }
 async function pollOnce(){
   const r=await fetch(base()+'/api/signals?code='+encodeURIComponent($('codeIn').value.trim()),{cache:'no-store'});
   if(r.status===401)throw new Error('code');
   if(!r.ok)throw new Error('http '+r.status);
-  applySnapshot(await r.json());
+  linked=true;applySnapshot(await r.json());
 }
 function failReason(e){
   if(e&&e.message==='code')return'رمز الربط غلط — خذ الرمز الظاهر على اللابتوب.';
@@ -257,16 +519,16 @@ function connect(){
   lastTry=new Date().toLocaleTimeString('ar-IQ');log('connect '+base());
   if(mixedBlocked()){
     linked=false;lastError='المتصفح حجب HTTP داخل صفحة HTTPS.';
-    setPill('محجوب — اتصال مباشر','');statusEl.textContent='اضغط «اتصال مباشر»';diag();return;
+    setPill('محجوب — اتصال مباشر','');statusEl.textContent='اضغط «اتصال مباشر»';diag();updateBadge();return;
   }
   setPill('جاري الربط…','wait');statusEl.textContent='جاري الربط…';diag();
   try{es=new EventSource(base()+'/api/events?code='+encodeURIComponent($('codeIn').value.trim()))}catch(e){es=null}
-  if(!es){pollOnce().catch(e=>{lastError=failReason(e);setPill('غير مرتبط','');statusEl.textContent='غير مرتبط — اضغط ▦ رمز QR';diag()});return}
+  if(!es){pollOnce().catch(e=>{lastError=failReason(e);setPill('غير مرتبط','');statusEl.textContent='غير مرتبط — اضغط ▦ رمز QR';diag();updateBadge()});return}
   es.onmessage=e=>{linked=true;lastError='';reconnectMs=1000;setPill('مرتبط حياً ✓','on');try{applySnapshot(JSON.parse(e.data))}catch(_){}};
   es.onerror=()=>{
     if(es){es.close();es=null}
-    const was=linked;linked=false;
-    pollOnce().then(()=>{linked=true;setPill('مرتبط ✓','on');timer=setInterval(()=>pollOnce().catch(()=>{}),2000);diag()})
+    const was=linked;linked=false;updateBadge();
+    pollOnce().then(()=>{linked=true;setPill('مرتبط ✓','on');timer=setInterval(()=>pollOnce().catch(()=>{linked=false;updateBadge()}),2000);diag()})
     .catch(e=>{lastError=failReason(e);log('fail: '+e.message);diag();
       if(e.message==='code'){store.set('spectreCode','');setPill('الرمز غلط ✗','');statusEl.textContent='الرمز غلط — أدخل رمز اللابتوب الجديد';return}
       setPill('غير مرتبط — يعيد…','');
@@ -274,32 +536,615 @@ function connect(){
       setTimeout(connect,reconnectMs);reconnectMs=Math.min(15000,reconnectMs*2)});
   };
 }
-$('linkBtn').onclick=()=>{unlockAudio();reconnectMs=1000;connect()};
+$('linkBtn').onclick=()=>{unlockAudio();reconnectMs=1000;prevIds=null;connect()};
 $('directBtn').onclick=()=>{
   const h=parseHost();
   if(!h||isLoopback()&&!sameOrigin){$('dev').classList.add('open');lastError='أدخل IP اللابتوب أولاً (مو 127.0.0.1).';diag();return}
   location.href='http://'+(h.includes(':')?h:h+':8765')+'/?code='+encodeURIComponent($('codeIn').value.trim());
 };
-$('checkBtn').onclick=async()=>{
+async function healthCheck(){
   log('health check '+base());
-  if(mixedBlocked()){lastError='المتصفح حجب HTTP داخل صفحة HTTPS — استخدم اتصال مباشر أو QR.';diag();return}
+  if(mixedBlocked()){lastError='المتصفح حجب HTTP داخل صفحة HTTPS — استخدم اتصال مباشر أو QR.';diag();toast(lastError);return}
   try{
     const r=await fetch(base()+'/api/health',{cache:'no-store'});
     const d=await r.json();
     log('health ok: '+JSON.stringify(d));
     lastError=d.lan_ready?'':'اللابتوب شغال لكن مو متصل بشبكة البيت.';
+    toast(d.lan_ready?'اللابتوب يوصل ✓':'اللابتوب شغال بس مو على شبكة البيت');
     if(d.lan_ready)connect();
-  }catch(e){lastError=failReason(e);log('health fail');}
+  }catch(e){lastError=failReason(e);log('health fail');toast(lastError)}
   diag();
-};
+}
+$('checkBtn').onclick=healthCheck;
+$('hwCheck').onclick=healthCheck;
 async function control(action){
   try{const r=await fetch(base()+'/api/control?code='+encodeURIComponent($('codeIn').value.trim()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-    if(!r.ok)throw 0;statusEl.textContent=action==='rescan'?'🔄 مسح فوري انطلب':'🔔 اللابتوب رنّ';beep(1,1320)}
-  catch(e){statusEl.textContent='ما وصل الأمر — اربط أولاً'}
+    if(!r.ok)throw 0;statusEl.textContent=action==='rescan'?'🔄 مسح فوري انطلب':'🔔 اللابتوب رنّ';toast(statusEl.textContent);beep(1,1320)}
+  catch(e){statusEl.textContent='ما وصل الأمر — اربط أولاً';toast(statusEl.textContent)}
 }
-$('rescanBtn').onclick=()=>control('rescan');
-$('pingBtn').onclick=()=>control('ping');
-diag();connect();
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ctl]');if(b)control(b.dataset.ctl);
+});
+</script>
+<script>
+// ---------- navigation: 10 sections ----------
+const SECTIONS=[
+ ['main','📡','RADAR'],['wifi','📶','WI-FI'],['devices','🏠','DEVICES'],['bt','🔵','BLUETOOTH'],
+ ['analyzer','📈','ANALYZER'],['topo','🕸','TOPOLOGY'],['ai','🧠','AI'],['history','🕘','HISTORY'],
+ ['hw','🛠','HARDWARE'],['settings','⚙️','SETTINGS']];
+let currentSec='main';
+$('tabs').innerHTML=SECTIONS.map(s=>'<button data-sec="'+s[0]+'"><i>'+s[1]+'</i>'+s[2]+'</button>').join('');
+function showSec(id){
+  currentSec=id;
+  SECTIONS.forEach(s=>$('sec-'+s[0]).classList.toggle('on',s[0]===id));
+  [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.sec===id));
+  const btn=[...$('tabs').children].find(b=>b.dataset.sec===id);
+  if(btn)btn.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+  renderCurrent();
+  if(id==='main'&&cfg.mode3d)ensure3D();
+  scrollTo({top:0,behavior:'smooth'});
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b)showSec(b.dataset.sec)});
+function renderCurrent(){
+  ({wifi:renderWifi,devices:renderDevices,bt:renderBt,analyzer:renderAnalyzer,topo:renderTopo,
+    ai:renderAi,history:renderHistory,hw:renderHw}[currentSec]||(()=>{}))();
+}
+const noData=what=>'<div class="empty">'+what+'<br><small>'+(simMode?'المحاكاة شغالة — هاي بيانات SIM':'ماكو بيانات حية — اربط اللابتوب (IP + رمز) من قسم MAIN RADAR، أو امسح QR من اللابتوب')+'</small></div>';
+const sum=()=>snap.summary||{};
+function card(v,l,cls){return'<div class="card '+(cls||'')+'"><b dir="ltr">'+v+'</b><span>'+l+'</span></div>'}
+function matchQ(s,q){if(!q)return true;const hay=[s.ssid,s.name,s.id,s.mac,s.ip,s.ipv6,s.vendor,s.kind,s.band,s.security].join(' ').toLowerCase();return hay.includes(q)}
+
+// ---------- WI-FI INTELLIGENCE ----------
+function chanCounts(){const m={};wifiArr.forEach(s=>{if(s.channel)m[s.channel]=(m[s.channel]||0)+1});return m}
+function renderWifi(){
+  const sm=sum(),drones=wifiArr.filter(s=>s.drone).length;
+  $('wifiCards').innerHTML=
+    card(sm.wifi_total!=null?sm.wifi_total:wifiArr.length,'شبكة WiFi')+
+    card(sm.drones!=null?sm.drones:drones,'مسيّرة',drones?'hot':'')+
+    card(sm.hidden!=null?sm.hidden:wifiArr.filter(s=>s.hidden).length,'مخفية')+
+    card(sm.band_24!=null?sm.band_24:wifiArr.filter(s=>s.band==='2.4GHz').length,'2.4GHz')+
+    card(sm.band_5!=null?sm.band_5:wifiArr.filter(s=>s.band==='5GHz').length,'5GHz')+
+    card(sm.band_6!=null?sm.band_6:wifiArr.filter(s=>s.band==='6GHz').length,'6GHz');
+  const q=$('wifiSearch').value.trim().toLowerCase();
+  const arr=wifiArr.filter(s=>matchQ(s,q)).slice().sort((a,b)=>(b.rssi||-999)-(a.rssi||-999));
+  $('wifiList').innerHTML=arr.length?arr.map(rowHTML).join(''):noData(q?'ماكو شبكة تطابق البحث':'ماكو شبكات WiFi ملتقطة هسه');
+  drawBars($('chanChart'),chanCounts());
+  const sec={};wifiArr.forEach(s=>{const k=s.security||'غير مُبلَّغ';sec[k]=(sec[k]||0)+1});
+  $('wifiSec').innerHTML=wifiArr.length
+    ?'<span class="k">الأمان:</span> '+Object.entries(sec).sort((a,b)=>b[1]-a[1]).map(e=>esc(e[0])+' ×'+e[1]).join(' · ')
+     +'<br><span class="k">أقوى إشارة:</span> '+esc((arr[0]||{}).ssid||'—')+' '+(arr[0]?arr[0].rssi+' dBm':'')
+    :'';
+}
+$('wifiSearch').addEventListener('input',renderWifi);
+
+// ---------- NETWORK DEVICES ----------
+let devFilter='all';
+$('devChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;
+  devFilter=b.dataset.f;[...$('devChips').children].forEach(c=>c.classList.toggle('on',c===b));renderDevices()});
+function renderDevices(){
+  const lan=devicesArr.filter(d=>d.source==='lan'),bt=devicesArr.filter(d=>d.source==='bluetooth');
+  $('devCards').innerHTML=card(devicesArr.length,'جهاز')+card(lan.length,'شبكة البيت')+
+    card(bt.length,'بلوتوث')+card(devicesArr.filter(d=>d.ip).length,'إلها IP','good')+
+    card(devicesArr.filter(d=>d.drone).length,'مسيّرة',devicesArr.some(d=>d.drone)?'hot':'');
+  const q=$('devSearch').value.trim().toLowerCase();
+  let arr=devicesArr.filter(d=>matchQ(d,q));
+  if(devFilter==='lan'||devFilter==='bluetooth')arr=arr.filter(d=>d.source===devFilter);
+  if(devFilter==='drone')arr=arr.filter(d=>d.drone);
+  if(devFilter==='ip')arr=arr.filter(d=>d.ip);
+  $('devList').innerHTML=arr.length?arr.map(rowHTML).join('')
+    :noData(q||devFilter!=='all'?'ماكو جهاز يطابق البحث/الفلتر':'ماكو أجهزة مكتشفة هسه'+(snap.devices_error?' — '+esc(snap.devices_error):''));
+}
+$('devSearch').addEventListener('input',renderDevices);
+
+// ---------- BLUETOOTH RADAR (+ Web Bluetooth on this device) ----------
+function renderBt(){
+  const bt=devicesArr.filter(d=>d.source==='bluetooth');
+  $('btList').innerHTML=bt.length?bt.map(rowHTML).join('')
+    :noData('ماكو أجهزة بلوتوث مُبلَّغة هسه — اللابتوب يبلّغ اللي يشوفه نظامه، أو اختر جهازاً من متصفحك');
+  if(!$('btStatus').textContent)
+    $('btStatus').textContent=('bluetooth'in navigator)
+      ?'Web Bluetooth متوفر بهذا المتصفح — الاختيار/المسح يحتاج ضغطتك وإذنك'
+      :'هذا المتصفح ما يدعم Web Bluetooth (سفاري آيفون مثلاً) — بلوتوث اللابتوب يظهر هنا من الربط';
+}
+function addWebBt(name,id,rssi){
+  const d={id:'webbt:'+id,ssid:name||'(بلوتوث بلا اسم)',name:name||'(بلوتوث بلا اسم)',rssi:rssi||0,
+    dist:rssi?Math.pow(10,(-40-rssi)/27):0,distance_m:0,drone:false,source:'bluetooth',
+    kind:'بلوتوث ويب',ip:'',ipv6:'',mac:'',vendor:'',ip_source:'',live:true};
+  const i=webBt.findIndex(x=>x.id===d.id);
+  if(i>=0)webBt[i]=d;else webBt.push(d);
+  const j=devicesArr.findIndex(x=>x.id===d.id);
+  if(j>=0)devicesArr[j]=d;else devicesArr.push(d);
+  addSignal(d);renderList();if(currentSec==='bt')renderBt();
+  return d;
+}
+$('btPickBtn').onclick=async()=>{
+  if(!('bluetooth'in navigator)){$('btStatus').textContent='Web Bluetooth غير مدعوم بهذا المتصفح — جرّب كروم على أندرويد/لابتوب، أو اعتمد بلوتوث اللابتوب من الربط.';return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
+    addWebBt(dev.name,dev.id,0);
+    $('btStatus').textContent='انضاف: '+(dev.name||dev.id)+' (اخترته أنت من منتقي المتصفح)';
+    toast('🔵 '+(dev.name||'جهاز بلوتوث'));
+  }catch(e){$('btStatus').textContent='ما انختار جهاز ('+(e.name||e.message)+')'}
+};
+let bleScan=null;
+$('btScanBtn').onclick=async()=>{
+  if(bleScan){try{bleScan.stop()}catch(e){}bleScan=null;$('btScanBtn').textContent='📡 مسح إعلانات BLE';$('btStatus').textContent='توقف مسح BLE';return}
+  if(!('bluetooth'in navigator)||!navigator.bluetooth.requestLEScan){
+    $('btStatus').textContent='مسح إعلانات BLE غير متاح بهذا المتصفح (يحتاج كروم + تفعيل Web Bluetooth scanning) — استخدم «اختر جهاز بلوتوث».';return}
+  try{
+    navigator.bluetooth.addEventListener('advertisementreceived',ev=>{
+      addWebBt(ev.device.name,ev.device.id,ev.rssi||0);
+    });
+    bleScan=await navigator.bluetooth.requestLEScan({acceptAllAdvertisements:true});
+    $('btScanBtn').textContent='⏹ إيقاف مسح BLE';
+    $('btStatus').textContent='مسح BLE شغال — الأجهزة اللي تبث إعلانات تظهر بقوتها الحقيقية';
+  }catch(e){$('btStatus').textContent='ما بدأ مسح BLE ('+(e.name||e.message)+')'}
+};
+
+// ---------- charts (canvas, real observed data) ----------
+function chartCtx(c){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);return x}
+function drawBars(c,counts){
+  const x=chartCtx(c),W=c.width,H=c.height,keys=Object.keys(counts).map(Number).sort((a,b)=>a-b);
+  x.fillStyle='#9a9a9a';x.font='22px system-ui';x.textAlign='center';
+  if(!keys.length){x.fillText('ماكو بيانات قنوات — اربط اللابتوب',W/2,H/2);return}
+  const max=Math.max(...keys.map(k=>counts[k])),bw=Math.min(64,(W-80)/keys.length);
+  keys.forEach((k,i)=>{
+    const h=(H-90)*counts[k]/max,bx=50+i*((W-80)/keys.length);
+    x.fillStyle=counts[k]>=4?'#ff2a2a':counts[k]>=2?'#fbbf24':'#4ade80';
+    x.fillRect(bx,H-50-h,bw*.72,h);
+    x.fillStyle='#fff';x.fillText(counts[k],bx+bw*.36,H-58-h);
+    x.fillStyle='#9a9a9a';x.fillText('CH'+k,bx+bw*.36,H-18);
+  });
+}
+function drawRssi(c,pts){
+  const x=chartCtx(c),W=c.width,H=c.height;
+  x.fillStyle='#9a9a9a';x.font='22px system-ui';x.textAlign='center';
+  if(pts.length<2){x.fillText(pts.length?'نقطة وحدة محفوظة — انتظر مسحات بعد حتى يترسم الخط':'ماكو نقاط RSSI محفوظة لهذا الهدف بعد',W/2,H/2);return}
+  const t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;
+  const lo=-100,hi=-25,Y=v=>30+(hi-v)/(hi-lo)*(H-80),X=t=>60+(t-t0)/Math.max(1,t1-t0)*(W-110);
+  x.strokeStyle='#331010';x.fillStyle='#777';x.textAlign='left';
+  [-40,-60,-80].forEach(v=>{x.beginPath();x.moveTo(60,Y(v));x.lineTo(W-40,Y(v));x.stroke();x.fillText(v+'',8,Y(v)+7)});
+  x.strokeStyle='#ff2a2a';x.lineWidth=3;x.beginPath();
+  pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();
+  x.fillStyle='#ffb3b3';
+  pts.forEach(p=>{x.beginPath();x.arc(X(p[0]),Y(p[1]),4,0,7);x.fill()});
+  x.fillStyle='#9a9a9a';x.textAlign='center';
+  x.fillText(new Date(t0).toLocaleTimeString('ar-IQ',{hour12:false}),110,H-14);
+  x.fillText(new Date(t1).toLocaleTimeString('ar-IQ',{hour12:false}),W-110,H-14);
+}
+
+// ---------- SIGNAL ANALYZER ----------
+let anId=null;
+function renderAnalyzer(){
+  const all=wifiArr.concat(devicesArr).filter(s=>s.rssi||(hist.rssi[s.id]||[]).length);
+  const sel=$('anSel');
+  if(!all.some(s=>s.id===anId))anId=(all.slice().sort((a,b)=>(b.rssi||-999)-(a.rssi||-999))[0]||{}).id||null;
+  if(document.activeElement!==sel)sel.innerHTML=all.length?all.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===anId?' selected':'')+'>'
+    +esc(s.ssid||s.name||s.id)+(s.sim?' [SIM]':'')+' · '+(s.rssi?s.rssi+' dBm':'—')+'</option>').join('')
+    :'<option value="">ماكو هدف — اربط اللابتوب أولاً</option>';
+  const pts=anId?(hist.rssi[anId]||[]):[];
+  const cur=findSignal(anId);
+  // live point so the chart is useful immediately, from the real current reading
+  const plot=pts.slice();
+  if(cur&&cur.rssi&&(!plot.length||Date.now()-plot[plot.length-1][0]>1500))plot.push([Date.now(),cur.rssi]);
+  drawRssi($('rssiChart'),plot);
+  const vals=plot.map(p=>p[1]);
+  $('anCards').innerHTML=vals.length?
+    card(vals[vals.length-1]+' dBm','آخر قوة')+card(Math.max(...vals)+' dBm','الأقوى','good')+
+    card(Math.min(...vals)+' dBm','الأضعف','warnC')+
+    card(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)+' dBm','المعدل')+
+    card(plot.length,'نقطة مرصودة')+
+    card(cur&&cur.dist?'~'+Number(cur.dist).toFixed(0)+'م':'—','مسافة تقديرية')
+    :card('—','ماكو بيانات بعد');
+  drawBars($('anChan'),chanCounts());
+  const cc=chanCounts(),busy=Object.entries(cc).filter(e=>e[1]>=4).map(e=>'CH'+e[0]+' ×'+e[1]);
+  $('anNote').innerHTML=wifiArr.length
+    ?(busy.length?'<span style="color:#fbbf24">قنوات مزدحمة:</span> '+busy.join(' · ')+' — التداخل يضعف الإشارة'
+      :'<span style="color:#4ade80">ماكو قناة مزدحمة</span> (٤ شبكات أو أكثر على نفس القناة) بالمسح الحالي')
+     +(cur&&cur.channel?'<br><span class="k">قناة الهدف:</span> CH'+cur.channel+' عليها '+(cc[cur.channel]||0)+' شبكة':'')
+    :'';
+}
+$('anSel').addEventListener('change',e=>{anId=e.target.value;renderAnalyzer()});
+
+// ---------- NETWORK TOPOLOGY (SVG from real gateway/devices/APs) ----------
+function renderTopo(){
+  const gw=devicesArr.find(d=>(d.kind||'').includes('راوتر'))
+    ||wifiArr.find(s=>s.ip&&(s.ip_source||'').match(/gateway|بوابة/i))
+    ||wifiArr.find(s=>s.ip);
+  const lan=devicesArr.filter(d=>d!==gw&&d.source==='lan').slice(0,18);
+  const aps=wifiArr.filter(s=>s!==gw).slice().sort((a,b)=>(b.rssi||-999)-(a.rssi||-999)).slice(0,14);
+  if(!gw&&!lan.length&&!aps.length){$('topoBox').innerHTML=noData('ماكو بوابة/أجهزة/شبكات مرصودة هسه');return}
+  const W=900,H=620,CX=W/2,CY=H/2;
+  const node=(s,x,y,r,fill)=>'<g class="nd" data-id="'+esc(s.id)+'"><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" fill-opacity=".18" stroke="'+fill+'" stroke-width="2"/>'
+    +'<text x="'+x+'" y="'+(y+4)+'">'+srcIcon(s)+'</text>'
+    +'<text x="'+x+'" y="'+(y+r+16)+'">'+esc((s.ssid||s.name||s.id).slice(0,16))+(s.sim?' SIM':'')+'</text>'
+    +(s.ip?'<text x="'+x+'" y="'+(y+r+32)+'" fill="#4ade80">'+esc(s.ip)+'</text>':'')+'</g>';
+  let out='<svg class="topo" viewBox="0 0 '+W+' '+H+'">';
+  const ring=(arr,rad,r,fill,off)=>arr.forEach((s,i)=>{
+    const a=-Math.PI/2+(off||0)+i/Math.max(1,arr.length)*Math.PI*2;
+    const x=CX+Math.cos(a)*rad,y=CY+Math.sin(a)*rad*.82;
+    out+='<line x1="'+CX+'" y1="'+CY+'" x2="'+x+'" y2="'+y+'" stroke="#442222" stroke-width="1.5"/>'+node(s,x,y,r,fill);
+  });
+  ring(aps,300,24,'#ff8080');
+  ring(lan,185,26,'#4ade80',Math.PI/Math.max(1,lan.length));
+  const center=gw||{id:'laptop',ssid:snap.laptop||'اللابتوب',kind:'راوتر'};
+  out+=node(center,CX,CY,40,'#fbbf24');
+  out+='</svg>';
+  const extra=(devicesArr.length-lan.length-1)+(wifiArr.length-aps.length-(gw&&wifiArr.includes(gw)?1:0));
+  $('topoBox').innerHTML=out+(extra>0?'<div class="note">+'+extra+' عقدة إضافية ما انعرضت حتى تبقى الخريطة مقروءة — كلها بقسمي WI-FI وDEVICES</div>':'')
+    +(gw?'':'<div class="note">البوابة ما تعرّفت بالمسح الحالي — المركز هو اللابتوب</div>');
+}
+$('topoBox').addEventListener('click',e=>{
+  const g=e.target.closest('[data-id]');if(g)showInfo(findSignal(g.dataset.id));
+});
+</script>
+<script>
+// ---------- AI INTELLIGENCE: rules over observed data, evidence + confidence ----------
+function classConf(s){
+  // confidence from independent evidence actually present in the record
+  let pts=0;const ev=[];
+  if(s.drone){pts+=45;ev.push('توقيع مسيّرة معروف (اسم/OUI)')}
+  if(s.kind){pts+=20;ev.push('تصنيف نوع: '+s.kind)}
+  if(s.vendor){pts+=15;ev.push('شركة من MAC: '+s.vendor)}
+  if(s.ip){pts+=10;ev.push('IP مؤكد على الشبكة')}
+  if((hist.rssi[s.id]||[]).length>=3){pts+=10;ev.push('رصد متكرر '+hist.rssi[s.id].length+' مرة')}
+  return{conf:Math.min(97,pts),ev};
+}
+function renderAi(){
+  const all=wifiArr.concat(devicesArr),out=[];
+  if(snap.intel)out.push('<div class="insight">🧠 <b>تحليل اللابتوب (intel)</b>'+kvHTML(snap.intel)+'</div>');
+  if(!all.length&&!snap.intel){$('aiBox').innerHTML=noData('ماكو بيانات مرصودة حتى أستنتج منها شي');return}
+  const drones=all.filter(s=>s.drone);
+  drones.forEach(s=>{const c=classConf(s);
+    out.push('<div class="insight">🛸 <b>مسيّرة محتملة: '+esc(s.ssid||s.name)+'</b> <span class="conf">ثقة التصنيف '+c.conf+'%</span><br>'
+      +'الدليل: '+esc(c.ev.join(' · ')||'توقيع فقط')+(s.rssi?' · '+s.rssi+' dBm':'')+(s.dist?' · ~'+Number(s.dist).toFixed(0)+'م تقديرياً':'')
+      +'<br><small>الاتجاه غير معروف من مسح WiFi — المسافة تقدير من قوة الإشارة بس.</small></div>')});
+  const open=wifiArr.filter(s=>/open|مفتوح|none/i.test(s.security||''));
+  if(open.length)out.push('<div class="insight warnI">🔓 <b>'+open.length+' شبكة مفتوحة بلا تشفير</b>: '+open.slice(0,5).map(s=>esc(s.ssid||'(مخفية)')).join('، ')+'<br><small>الاتصال بيها يعرّض حركة الجهاز للتنصت على نفس الشبكة.</small></div>');
+  const weak=wifiArr.filter(s=>/wep/i.test(s.security||''));
+  if(weak.length)out.push('<div class="insight warnI">⚠ <b>'+weak.length+' شبكة بتشفير WEP القديم</b> — ينكسر بسهولة، الأفضل WPA2/WPA3.</div>');
+  const hidden=wifiArr.filter(s=>s.hidden);
+  if(hidden.length)out.push('<div class="insight">👁 <b>'+hidden.length+' شبكة مخفية الاسم</b> تبث BSSID بس — الإخفاء مو حماية، بس يصعّب التعرف عليها.</div>');
+  const cc=chanCounts(),busy=Object.entries(cc).filter(e=>e[1]>=4).sort((a,b)=>b[1]-a[1]);
+  if(busy.length)out.push('<div class="insight warnI">📶 <b>ازدحام قنوات:</b> '+busy.map(e=>'CH'+e[0]+' عليها '+e[1]+' شبكة').join(' · ')
+    +'<br><small>إذا راوترك على وحدة منهن، نقّله لقناة أفرغ (1/6/11 بنطاق 2.4GHz) أو لنطاق 5GHz.</small></div>');
+  const hourAgo=Date.now()-3600e3;
+  const fresh=hist.events.filter(e=>e.type==='appeared'&&e.t>hourAgo);
+  if(fresh.length)out.push('<div class="insight">🆕 <b>'+fresh.length+' ظهور جديد بآخر ساعة</b> على هذا الجهاز: '
+    +[...new Set(fresh.map(e=>e.name))].slice(0,6).map(esc).join('، ')+'</div>');
+  const strong=wifiArr.slice().sort((a,b)=>(b.rssi||-999)-(a.rssi||-999))[0];
+  if(strong)out.push('<div class="insight good">📡 <b>أقوى إشارة:</b> '+esc(strong.ssid||'(مخفية)')+' '+strong.rssi+' dBm'
+    +(strong.dist?' (~'+Number(strong.dist).toFixed(0)+'م تقديرياً)':'')+(strong.band?' · '+esc(strong.band):'')+'</div>');
+  const kinds={};devicesArr.forEach(d=>{if(d.kind)kinds[d.kind]=(kinds[d.kind]||0)+1});
+  if(Object.keys(kinds).length)out.push('<div class="insight">🏠 <b>أجهزة البيت حسب النوع:</b> '
+    +Object.entries(kinds).sort((a,b)=>b[1]-a[1]).map(e=>esc(e[0])+' ×'+e[1]).join(' · ')+'</div>');
+  const unknown=devicesArr.filter(d=>!d.vendor&&d.source==='lan');
+  if(unknown.length)out.push('<div class="insight warnI">❔ <b>'+unknown.length+' جهاز شبكة بلا شركة معروفة من MAC</b> — راجعها بقسم DEVICES إذا ما تعرفها: '
+    +unknown.slice(0,4).map(d=>esc(d.ip||d.name)).join('، ')+'</div>');
+  if(!drones.length&&all.length)out.push('<div class="insight good">✅ <b>ماكو توقيع مسيّرة معروف</b> بالمسح الحالي ('+all.length+' إشارة/جهاز). <small>المسيّرة الصامتة أو التناظرية ما تبث WiFi فما تظهر هنا — تحتاج SDR.</small></div>');
+  $('aiBox').innerHTML=out.join('');
+}
+
+// ---------- EVENT HISTORY ----------
+let histFilter='all';
+$('histChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;
+  histFilter=b.dataset.f;[...$('histChips').children].forEach(c=>c.classList.toggle('on',c===b));renderHistory()});
+function renderHistory(){
+  let evs=hist.events.slice().reverse();
+  if(snap.history&&Array.isArray(snap.history))
+    evs=snap.history.map(h=>({t:h.t||h.time&&Date.parse(h.time)||Date.now(),type:h.type||'appeared',
+      name:h.name||h.ssid||h.id||'—',drone:!!h.drone,rssi:h.rssi||0,source:h.source||''})).concat(evs);
+  if(histFilter==='drone')evs=evs.filter(e=>e.drone);
+  else if(histFilter!=='all')evs=evs.filter(e=>e.type===histFilter);
+  $('histList').innerHTML=evs.length?evs.slice(0,200).map(e=>
+    '<li style="cursor:default" class="'+(e.drone?'drone':'')+'"><span>'+(e.type==='appeared'?'🟢 ظهر':'🔴 اختفى')+' '
+    +(e.drone?'🛸 ':'')+esc(e.name)+' <small>'+esc(e.source||'')+(e.rssi?' · '+e.rssi+' dBm':'')+'</small></span>'
+    +'<span><small>'+fmtT(e.t)+'<br>'+ago(e.t)+'</small></span></li>').join('')
+    :'<div class="empty">ماكو أحداث محفوظة بعد — الأحداث تنسجل من الربط الحي: أول مسح خط أساس، وبعده كل ظهور/اختفاء ينسجل هنا على هذا الجهاز.</div>';
+}
+$('histClear').onclick=()=>{hist={events:[],rssi:{},first:{},last:{}};histDirty=true;saveHist();renderHistory();toast('انمسح التاريخ المحلي')};
+$('histExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(hist,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='spectre-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+
+// ---------- HARDWARE MANAGER ----------
+function kvHTML(o,depth){
+  depth=depth||0;
+  if(o==null)return'';
+  if(Array.isArray(o))return o.slice(0,30).map(v=>typeof v==='object'?kvHTML(v,depth+1):'<div>'+esc(v)+'</div>').join('');
+  if(typeof o==='object'){
+    if(depth>2)return'<div><small>'+esc(JSON.stringify(o).slice(0,200))+'</small></div>';
+    return Object.entries(o).slice(0,40).map(([k,v])=>
+      '<div><span class="k">'+esc(k)+':</span> '+(typeof v==='object'&&v!==null?kvHTML(v,depth+1):esc(v))+'</div>').join('');
+  }
+  return esc(o);
+}
+function webglOK(){try{const c=document.createElement('canvas');return!!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}}
+function renderHw(){
+  const rows=[];
+  const row=(k,v)=>rows.push('<div><span class="k">'+k+':</span> '+v+'</div>');
+  row('حالة البيانات',simMode?'<span style="color:#fbbf24">SIMULATION</span>':linked?'<span style="color:#4ade80">LIVE DATA</span>':'<span style="color:#ff8080">DISCONNECTED</span>');
+  row('اللابتوب',esc(snap.laptop||'— (اربط أولاً)'));
+  row('أدبتر WiFi',esc(snap.adapter||snap.interface||'—'));
+  if(snap.adapter_connected!=null)row('الأدبتر متصل',snap.adapter_connected?'نعم ✓':'لا ✗');
+  if(snap.adapter_event)row('حدث أدبتر',esc(snap.adapter_event));
+  if(snap.error)row('خطأ المسح','<span style="color:#ff8080">'+esc(snap.error)+'</span>');
+  if(snap.devices_error)row('أجهزة الشبكة','<span style="color:#fbbf24">'+esc(snap.devices_error)+'</span>');
+  if(snap.linked_clients!=null)row('عملاء مرتبطون',snap.linked_clients);
+  if(snap.time)row('وقت اللابتوب','<span dir="ltr">'+esc(snap.time)+'</span>');
+  if(lastSnapAt)row('آخر بيانات',ago(lastSnapAt));
+  const sm=sum();
+  if(Object.keys(sm).length)row('ملخص المسح',Object.entries(sm).map(e=>esc(e[0])+'='+e[1]).join(' · '));
+  let html='<div class="kv">'+rows.join('')+'</div>';
+  if(snap.hardware)html+='<div class="secS" style="margin-top:12px">عتاد اللابتوب (hardware)</div><div class="kv">'+kvHTML(snap.hardware)+'</div>';
+  else html+='<div class="note">اللابتوب ما يبلّغ تفاصيل عتاد إضافية (hardware) بهذا الإصدار — المعروض فوق هو كل ما يوصله الـAPI فعلياً.</div>';
+  html+='<div class="secS" style="margin-top:12px">قدرات هذا المتصفح/الجهاز</div><div class="kv">'
+    +'<div><span class="k">WebGL (رادار 3D):</span> '+(webglOK()?'متوفر ✓':'غير متوفر — يبقى الرادار 2D')+'</div>'
+    +'<div><span class="k">Web Bluetooth:</span> '+('bluetooth'in navigator?'متوفر ✓':'غير متوفر بهذا المتصفح')+'</div>'
+    +'<div><span class="k">الإشعارات:</span> '+('Notification'in window?Notification.permission:'غير مدعومة')+'</div>'
+    +'<div><span class="k">Service Worker (PWA):</span> '+('serviceWorker'in navigator?'مدعوم':'غير مدعوم')+'</div>'
+    +'<div><span class="k">متصل بالشبكة:</span> '+(navigator.onLine?'نعم':'لا')+'</div>'
+    +'<div><span class="k">الشاشة:</span> '+screen.width+'×'+screen.height+'</div></div>';
+  $('hwBox').innerHTML=html;
+  if(navigator.getBattery)navigator.getBattery().then(b=>{
+    if(currentSec!=='hw'||$('battRow'))return;
+    const el=document.createElement('div');el.id='battRow';
+    el.innerHTML='<span class="k">بطارية هذا الجهاز:</span> '+Math.round(b.level*100)+'%'+(b.charging?' · يشحن':'');
+    const kv=$('hwBox').querySelector('.kv:last-child');if(kv)kv.appendChild(el);
+  }).catch(()=>{});
+}
+
+// ---------- SETTINGS ----------
+$('setSweep').value=cfg.sweep||22;
+$('setSweep').addEventListener('input',e=>{cfg.sweep=+e.target.value;saveCfg()});
+function syncNotifyBtn(){$('setNotify').textContent=cfg.notify?'شغالة':'مطفية'}
+$('setNotify').onclick=async()=>{
+  if(!cfg.notify&&'Notification'in window&&Notification.permission==='default'){
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){toast('المتصفح رفض إذن الإشعارات — التنبيهات داخل الصفحة تبقى شغالة');return}
+  }
+  cfg.notify=!cfg.notify;saveCfg();syncNotifyBtn();
+  toast(cfg.notify?'الإشعارات شغالة':'الإشعارات مطفية');
+};
+$('setClearLink').onclick=()=>{store.del('spectreHost');store.del('spectreCode');
+  $('codeIn').value='';toast('انمسحت بيانات الربط المحفوظة')};
+
+// ---------- SIMULATION: explicit only, every point tagged SIM ----------
+let simTimer=null,simSeed=[];
+function simSnapshot(){
+  if(!simSeed.length){
+    simSeed=[
+      {ssid:'SIM-HomeWiFi',bssid:'sim:01',rssi:-48,channel:6,freq_mhz:2437,band:'2.4GHz',security:'WPA2',drone:false,kind:'راوتر'},
+      {ssid:'SIM-Neighbor',bssid:'sim:02',rssi:-71,channel:6,freq_mhz:2437,band:'2.4GHz',security:'WPA2',drone:false,kind:''},
+      {ssid:'SIM-5G-AP',bssid:'sim:03',rssi:-63,channel:44,freq_mhz:5220,band:'5GHz',security:'WPA3',drone:false,kind:''},
+      {ssid:'SIM-DJI-Mini',bssid:'sim:04',rssi:-58,channel:149,freq_mhz:5745,band:'5GHz',security:'WPA2',drone:true,kind:'مسيّرة DJI'},
+      {ssid:'SIM-Hidden',bssid:'sim:05',rssi:-82,channel:1,freq_mhz:2412,band:'2.4GHz',security:'WPA2',drone:false,kind:'',hidden:true}];
+  }
+  const sigs=simSeed.map(s=>Object.assign({},s,{
+    rssi:s.rssi+Math.round(Math.sin(Date.now()/3000+s.bssid.length)*3),
+    distance_m:Math.round(Math.pow(10,(-40-s.rssi)/27)*10)/10,ip:'',ipv6:'',ip_source:'',vendor:'SIM'}));
+  return{_sim:true,signals:sigs,devices:[
+    {id:'sim:dev1',name:'SIM-Phone',ip:'192.168.1.50',mac:'sim:dev1',source:'lan',kind:'هاتف',vendor:'SIM',rssi:0,distance_m:0,drone:false},
+    {id:'sim:dev2',name:'SIM-Buds',ip:'',mac:'sim:dev2',source:'bluetooth',kind:'سماعات',vendor:'SIM',rssi:-66,distance_m:3,drone:false}],
+    summary:{wifi_total:sigs.length,devices_total:2,drones:1,hidden:1,band_24:3,band_5:2,band_6:0},
+    adapter:'SIM adapter',laptop:'SIM',error:''};
+}
+function setSim(on){
+  simMode=on;
+  $('simBtn').textContent=on?'إيقاف المحاكاة':'تشغيل المحاكاة';
+  if(on){
+    signals.clear();known.clear();prevIds=null;
+    applySnapshot(simSnapshot());
+    simTimer=setInterval(()=>applySnapshot(simSnapshot()),2000);
+    toast('⚠ SIMULATION — كل النقاط وهمية وموسومة SIM');
+  }else{
+    clearInterval(simTimer);simTimer=null;lastSnapAt=0;
+    signals.clear();known.clear();wifiArr=[];devicesArr=[];snap={};prevIds=null;
+    renderList();renderCurrent();statusEl.textContent='رجعنا للبيانات الحقيقية — جاري الربط…';
+    connect();
+  }
+  updateBadge();
+}
+$('simBtn').onclick=()=>setSim(!simMode);
+</script>
+<script>
+// ---------- 3D radar (Three.js CDN) with safe fallback to the 2D radar ----------
+// Points come only from measurements: radius = distance estimate from RSSI,
+// height = signal strength, angle = display position (NOT geography).
+let threeLoading=false,gl=null;
+function syncModeBtns(){
+  $('modeBtn').textContent=cfg.mode3d?'📡 2D':'🧊 3D';
+  $('set3d').textContent=cfg.mode3d?'3D شغال':'2D';
+  cv.style.display=cfg.mode3d?'none':'block';
+  $('glBox').classList.toggle('on',!!cfg.mode3d);
+  $('glNote').style.display=cfg.mode3d?'block':'none';
+}
+function setMode3d(on){
+  cfg.mode3d=on;saveCfg();syncModeBtns();
+  if(on)ensure3D();
+}
+$('modeBtn').onclick=()=>setMode3d(!cfg.mode3d);
+$('set3d').onclick=()=>{setMode3d(!cfg.mode3d);if(cfg.mode3d)showSec('main')};
+function fallback2d(why){
+  cfg.mode3d=false;saveCfg();syncModeBtns();
+  toast('الرادار 3D ما اشتغل ('+why+') — بقينا على 2D');
+}
+function ensure3D(){
+  if(gl){gl.resize();return}
+  if(threeLoading)return;
+  if(!webglOK()){fallback2d('WebGL غير متوفر');return}
+  if(window.THREE){try{init3D()}catch(e){fallback2d(e.message)}return}
+  threeLoading=true;
+  const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  sc.onload=()=>{threeLoading=false;try{init3D()}catch(e){fallback2d(e.message)}};
+  sc.onerror=()=>{threeLoading=false;fallback2d('ما وصلت مكتبة Three.js — ماكو شبكة؟')};
+  document.head.appendChild(sc);
+}
+function textSprite(text,color,scale){
+  const c=document.createElement('canvas');c.width=256;c.height=80;
+  const x=c.getContext('2d');x.font='bold 34px system-ui';x.textAlign='center';
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(28,14,200,52);
+  x.fillStyle=color||'#fff';x.fillText(String(text).slice(0,16),128,52);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(scale||2.4,(scale||2.4)*.31,1);return sp;
+}
+function init3D(){
+  const box=$('glBox');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  box.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0x050505,26,60);
+  const camera=new THREE.PerspectiveCamera(50,1.3,.1,120);
+  let az=.6,el=.85,dist=17;
+  const placeCam=()=>{camera.position.set(Math.cos(el)*Math.sin(az)*dist,Math.sin(el)*dist,Math.cos(el)*Math.cos(az)*dist);camera.lookAt(0,0,0)};
+  // polar floor: rings + spokes (display grid, log-distance)
+  const ringMat=new THREE.LineBasicMaterial({color:0xff2a2a,transparent:true,opacity:.4});
+  [2.5,5,7.5,10].forEach(r=>{
+    const pts=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),ringMat));
+    const lb=textSprite(r===2.5?'~3م':r===5?'~15م':r===7.5?'~60م':'~300م','#ff8080',1.5);
+    lb.position.set(r,.15,0);scene.add(lb);
+  });
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+      [new THREE.Vector3(0,0,0),new THREE.Vector3(Math.cos(a)*10,0,Math.sin(a)*10)]),
+      new THREE.LineBasicMaterial({color:0xff2a2a,transparent:true,opacity:.18})))}
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(10,64),
+    new THREE.MeshBasicMaterial({color:0x1a0202,transparent:true,opacity:.85,side:THREE.DoubleSide}));
+  disc.rotation.x=-Math.PI/2;disc.position.y=-.02;scene.add(disc);
+  const hub=new THREE.Mesh(new THREE.SphereGeometry(.22,20,20),new THREE.MeshBasicMaterial({color:0xffffff}));
+  scene.add(hub);
+  // rotating sweep wedge
+  const sweepGeo=new THREE.CircleGeometry(10,24,-.5,.5);
+  const sweepMesh=new THREE.Mesh(sweepGeo,new THREE.MeshBasicMaterial({color:0xff2222,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
+  sweepMesh.rotation.x=-Math.PI/2;sweepMesh.position.y=.02;scene.add(sweepMesh);
+  const pointsGroup=new THREE.Group();scene.add(pointsGroup);
+  const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+  let pickables=[];
+  const colorOf=s=>s.sim?0xfbbf24:s.drone?0xff3333:s.source==='lan'?0x4ade80:s.source==='bluetooth'?0x60a5fa:0xffb3b3;
+  function rebuild(){
+    while(pointsGroup.children.length){
+      const o=pointsGroup.children.pop();
+      o.traverse&&o.traverse(n=>{n.geometry&&n.geometry.dispose();if(n.material){n.material.map&&n.material.map.dispose();n.material.dispose()}});
+    }
+    pickables=[];
+    const now=Date.now();
+    const arr=[...signals.values()].filter(s=>now-s.seen<=7000);
+    // cluster when crowded: sector x ring buckets, count shown, click lists members
+    let items=arr.map(s=>({members:[s]}));
+    if(arr.length>36){
+      const buckets={};
+      arr.forEach(s=>{
+        const ring=s.dist<10?0:s.dist<60?1:2;
+        const key=Math.floor(((s.angle%(Math.PI*2))+Math.PI*2)/(Math.PI/6))+'-'+ring;
+        (buckets[key]=buckets[key]||[]).push(s);
+      });
+      items=Object.values(buckets).map(m=>({members:m}));
+    }
+    items.forEach(it=>{
+      const s=it.members[0],n=it.members.length;
+      const rr=s.dist?Math.min(9.6,.8+Math.log10(1+s.dist)/Math.log10(301)*9.2):4+((s.angle*57)%35)/10;
+      const x=Math.cos(s.angle)*rr,z=Math.sin(s.angle)*rr;
+      const h=s.rssi?Math.max(.25,Math.min(3.4,(s.rssi+95)/19)):.5;
+      const col=n>1?0xff8080:colorOf(s);
+      const sph=new THREE.Mesh(new THREE.SphereGeometry(n>1?.34+Math.min(.3,n*.02):s.drone?.3:.2,18,18),
+        new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95}));
+      sph.position.set(x,h,z);sph.userData.members=it.members;
+      pointsGroup.add(sph);pickables.push(sph);
+      const pillar=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+        [new THREE.Vector3(x,0,z),new THREE.Vector3(x,h,z)]),
+        new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.45}));
+      pointsGroup.add(pillar);
+      const baseRing=new THREE.Mesh(new THREE.RingGeometry(.3,.38,24),
+        new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide}));
+      baseRing.rotation.x=-Math.PI/2;baseRing.position.set(x,.03,z);pointsGroup.add(baseRing);
+      if(n>1||s.drone||s.id===selectedId){
+        const lb=textSprite(n>1?n+' إشارة':((s.sim&&!/^SIM/.test(s.ssid||s.name||s.id))?'SIM ':'')+(s.ssid||s.name||s.id),
+          s.sim?'#fbbf24':s.drone?'#ff8080':'#fff',n>1?2:2.4);
+        lb.position.set(x,h+.65,z);pointsGroup.add(lb);
+      }
+    });
+  }
+  // drag orbit + wheel zoom + click pick (click = press without drag)
+  let drag=null,moved=0;
+  const elc=renderer.domElement;
+  elc.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;elc.setPointerCapture(e.pointerId)});
+  elc.addEventListener('pointermove',e=>{
+    if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
+      az-=dx*.008;el=Math.max(.18,Math.min(1.45,el+dy*.006));drag={x:e.clientX,y:e.clientY};placeCam()}
+    else hover(e);
+  });
+  elc.addEventListener('pointerup',e=>{drag=null;if(moved<6)pick(e)});
+  elc.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(34,dist+e.deltaY*.02));placeCam()},{passive:false});
+  function castAt(e){
+    const r=elc.getBoundingClientRect();
+    mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
+    ray.setFromCamera(mouse,camera);
+    const hit=ray.intersectObjects(pickables)[0];
+    return hit?hit.object.userData.members:null;
+  }
+  function hover(e){
+    const m=castAt(e),tip=$('glTip');
+    if(!m){tip.style.display='none';return}
+    const r=box.getBoundingClientRect();
+    tip.style.display='block';tip.style.left=(e.clientX-r.left+12)+'px';tip.style.top=(e.clientY-r.top+10)+'px';
+    tip.textContent=m.length>1?m.length+' إشارة — اضغط للتفاصيل'
+      :(m[0].sim?'SIM ':'')+(m[0].ssid||m[0].name||m[0].id)+(m[0].rssi?' · '+m[0].rssi+' dBm':'');
+  }
+  function pick(e){
+    const m=castAt(e);if(!m)return;
+    if(m.length===1){showInfo(m[0]);return}
+    selectedId=null;
+    $('info').innerHTML='<h3>'+m.length+' إشارة متقاربة بالعرض</h3>'
+      +m.map(s=>'<div><a href="#" data-pick="'+esc(s.id)+'" style="color:#ff8080">'+srcIcon(s)+' '+esc(s.ssid||s.name||s.id)
+        +(s.sim?' [SIM]':'')+'</a> <small>'+(s.rssi?s.rssi+' dBm':'')+(s.dist?' · ~'+Number(s.dist).toFixed(0)+'م':'')+'</small></div>').join('')
+      +'<div class="btns"><button id="closeInfo" class="alt">إغلاق</button></div>';
+    $('infoWrap').classList.add('open');
+    $('closeInfo').onclick=closeInfo;
+    $('info').querySelectorAll('[data-pick]').forEach(a=>a.onclick=ev=>{ev.preventDefault();showInfo(findSignal(a.dataset.pick))});
+  }
+  function resize(){
+    const w=box.clientWidth||560,h=box.clientHeight||420;
+    renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  addEventListener('resize',resize);
+  let lastRebuild=0,lastSig='';
+  (function loop(){
+    requestAnimationFrame(loop);
+    if(currentSec!=='main'||!cfg.mode3d)return;
+    sweepMesh.rotation.z=-(sweep);
+    const sig=[...signals.keys()].join(',')+'|'+selectedId;
+    if(sig!==lastSig||Date.now()-lastRebuild>4000){lastSig=sig;lastRebuild=Date.now();rebuild()}
+    renderer.render(scene,camera);
+  })();
+  placeCam();resize();rebuild();
+  gl={resize,rebuild};
+}
+
+// ---------- PWA ----------
+let installPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;
+  $('pwaNote').textContent='جاهز للتثبيت على هذا الجهاز'});
+$('setInstall').onclick=async()=>{
+  if(installPrompt){installPrompt.prompt();const r=await installPrompt.userChoice;
+    toast(r.outcome==='accepted'?'انثبّت ✓':'ما انثبّت');installPrompt=null;return}
+  toast(matchMedia('(display-mode: standalone)').matches?'التطبيق مثبّت أصلاً ✓'
+    :'من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية» — يحتاج الصفحة على HTTPS أو localhost');
+};
+if('serviceWorker'in navigator&&location.protocol!=='file:'&&!sameOrigin){
+  // not on the laptop bridge origin: its "/" handler would answer sw.js with HTML
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// ---------- init ----------
+syncSoundBtns();syncNotifyBtn();syncModeBtns();
+showSec('main');
+draw();renderList();diag();connect();
+if(cfg.mode3d)ensure3D();
 </script>
 </body>
 </html>
