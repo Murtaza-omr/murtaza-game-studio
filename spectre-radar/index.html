@@ -38,10 +38,11 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1
 <canvas id="radar" width="680" height="680"></canvas>
 <div class="banner" id="banner">بانتظار مصدر إشارات حقيقي</div>
 <div class="bars" id="bars"></div>
-<div class="status" id="status">شغّل برنامج اللابتوب SPECTRE-Radar.exe مع أدبتر الواي فاي، أو فعّل مسح البلوتوث من الزر. بدون مصدر حقيقي ما تظهر أي أهداف.</div>
+<div class="status" id="status">شغّل برنامج اللابتوب SPECTRE-Radar.exe مع أدبتر الواي فاي، أو فعّل مسح البلوتوث من الزر. بدون مصدر حقيقي ما تظهر أي أهداف. المس الشاشة مرة حتى يشتغل صوت المسح مع كل لفة.</div>
 <div class="btns">
 <button id="bridgeBtn">اتصال بالأدبتر (اللابتوب)</button>
 <button id="bleBtn" class="alt">مسح بلوتوث حقيقي</button>
+<button id="soundBtn" class="alt">🔊 صوت المسح: شغال</button>
 </div>
 <ul id="list"></ul>
 <footer>المطور مرتضى / Developer Mortada<br>المسافة تقدير من قوة الإشارة، والاتجاه على الشاشة موضع عرض فقط — الاتجاه الحقيقي يحتاج هوائياً اتجاهياً.</footer>
@@ -50,8 +51,13 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1
 const cv=document.getElementById('radar'),ctx=cv.getContext('2d');
 const banner=document.getElementById('banner'),statusEl=document.getElementById('status'),listEl=document.getElementById('list'),barsEl=document.getElementById('bars');
 for(let i=0;i<12;i++){const b=document.createElement('i');barsEl.appendChild(b)}
-let signals=new Map(),sweep=0,known=new Set(),audio=null,bridgeTimer=null;
-function beep(n=2,f=1560){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.12,audio.currentTime+i*.22);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+i*.22+.16);o.connect(g).connect(audio.destination);o.start(audio.currentTime+i*.22);o.stop(audio.currentTime+i*.22+.18)}}catch(e){}}
+let signals=new Map(),sweep=0,known=new Set(),audio=null,bridgeTimer=null,soundOn=true,audioReady=false;
+function unlockAudio(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();audioReady=true}catch(e){}}
+addEventListener('pointerdown',unlockAudio);addEventListener('keydown',unlockAudio);
+function tone(f,dur,type='sine',vol=.15,delay=0,slideTo=null){if(!soundOn||!audioReady)return;try{unlockAudio();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function sweepPing(){tone(1320,.55,'sine',.16,0,660);tone(2640,.3,'sine',.05,0,1320)}
+function beep(n=2,f=1560){for(let i=0;i<n;i++)tone(f,.16,'square',.12,i*.22)}
+document.getElementById('soundBtn').onclick=e=>{unlockAudio();soundOn=!soundOn;e.target.textContent=soundOn?'🔊 صوت المسح: شغال':'🔇 صوت المسح: مطفي';if(soundOn)sweepPing()};
 function hashAngle(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return(h%360)*Math.PI/180}
 function distFromRssi(r){return Math.pow(10,(-40-r)/(10*2.7))}
 function addSignal(s){
@@ -96,7 +102,7 @@ function draw(){
     ctx.fillText((s.ssid||s.id).slice(0,14),x,y-20);
   }
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(C,C,7,0,7);ctx.fill();
-  sweep+=.022;requestAnimationFrame(draw);
+  sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}requestAnimationFrame(draw);
 }
 draw();renderList();
 // --- Real source 1: laptop bridge (WiFi adapter via SPECTRE-Radar.exe) ---
@@ -105,7 +111,7 @@ async function pollBridge(){
     const r=await fetch('http://127.0.0.1:8765/api/signals',{cache:'no-store'});
     if(!r.ok)throw 0;const d=await r.json();
     (d.signals||[]).forEach(addSignal);
-    statusEl.textContent=d.error?('البرنامج شغال لكن ما لقى أدبتر واي فاي: '+d.error+' — وصّل الأدبتر وفعّل الواي فاي. لا أهداف وهمية.')
+    statusEl.textContent=d.error?('البرنامج شغال لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
       :('متصل بأدبتر الواي فاي عبر اللابتوب · '+d.adapter+' · آخر مسح '+new Date(d.time).toLocaleTimeString('ar-IQ'));
   }catch(e){
     statusEl.textContent='الوسيط المحلي غير متاح. شغّل SPECTRE-Radar.exe على اللابتوب مع أدبتر الواي فاي ثم اضغط اتصال. لا أهداف وهمية.';
@@ -113,7 +119,7 @@ async function pollBridge(){
 }
 document.getElementById('bridgeBtn').onclick=()=>{beep(1,880);pollBridge();clearInterval(bridgeTimer);bridgeTimer=setInterval(pollBridge,4000)};
 // auto-connect when served by the laptop program itself
-if(location.hostname==='127.0.0.1'||location.hostname==='localhost')document.getElementById('bridgeBtn').click();
+pollBridge();bridgeTimer=setInterval(pollBridge,4000);
 // --- Real source 2: Web Bluetooth advertisements ---
 document.getElementById('bleBtn').onclick=async()=>{
   if(!navigator.bluetooth){statusEl.textContent='هذا المتصفح لا يدعم Web Bluetooth. استخدم Chrome على اللابتوب/أندرويد، أو برنامج اللابتوب.';return}
