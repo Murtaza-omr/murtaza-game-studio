@@ -45,7 +45,7 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1
 <button id="soundBtn" class="alt">🔊 صوت المسح: شغال</button>
 </div>
 <ul id="list"></ul>
-<footer>المطور مرتضى / Developer Mortada<br>المسافة تقدير من قوة الإشارة، والاتجاه على الشاشة موضع عرض فقط — الاتجاه الحقيقي يحتاج هوائياً اتجاهياً.</footer>
+<footer>المطور مرتضى / Developer Mortada<br>يكشف كل جهاز يبث واي فاي/بلوتوث وكل أنواع الدرونات الباثّة؛ الصامت/التناظري يحتاج SDR. المسافة تقدير من قوة الإشارة، والاتجاه على الشاشة موضع عرض فقط — الاتجاه الحقيقي يحتاج هوائياً اتجاهياً.</footer>
 </div>
 <script>
 const cv=document.getElementById('radar'),ctx=cv.getContext('2d');
@@ -71,7 +71,7 @@ function addSignal(s){
 function renderList(){
   const arr=[...signals.values()].sort((a,b)=>b.rssi-a.rssi);
   const icons={wifi:'📶',lan:'🏠',bluetooth:'🔵'};
-  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${escapeHtml(s.ssid||'(مخفية)')} <small>${escapeHtml(s.kind||'')}${s.ip?' · '+s.ip:''} ${s.id}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}</span></li>`).join('')||'<li><small>لا أجهزة بعد — وصّل الأدبتر</small></li>';
+  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${escapeHtml(s.ssid||'(مخفية)')} <small>${escapeHtml(s.kind||'')}${s.ip?' · '+s.ip:''} ${s.id}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}${s.security?' · '+escapeHtml(s.security):''}</span></li>`).join('')||'<li><small>لا أجهزة بعد — وصّل الأدبتر</small></li>';
   const best=arr[0];const level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
   [...barsEl.children].forEach((b,i)=>b.className=i<level?'on':'');
   const drones=arr.filter(s=>s.drone);
@@ -114,7 +114,7 @@ async function pollBridge(){
     (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
     (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
     statusEl.textContent=d.error?('البرنامج شغال لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
-      :('📡 الأدبتر متصل: '+d.adapter+' · واي فاي '+(d.signals||[]).length+' · أجهزة البيت '+(d.devices||[]).length+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر مسح '+new Date(d.time).toLocaleTimeString('ar-IQ'));
+      :('📡 الأدبتر متصل: '+d.adapter+' · واي فاي '+(d.signals||[]).length+(d.summary?' (2.4:'+(d.summary.band_24||0)+' · 5:'+(d.summary.band_5||0)+' · 6:'+(d.summary.band_6||0)+' · مخفية:'+(d.summary.hidden||0)+' · درون:'+(d.summary.drones||0)+')':'')+' · أجهزة البيت '+(d.devices||[]).length+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر مسح '+new Date(d.time).toLocaleTimeString('ar-IQ'));
   }catch(e){
     statusEl.textContent='الوسيط المحلي غير متاح. شغّل SPECTRE-Radar.exe على اللابتوب مع أدبتر الواي فاي ثم اضغط اتصال. لا أهداف وهمية.';
   }
@@ -130,12 +130,12 @@ document.getElementById('bleBtn').onclick=async()=>{
       await navigator.bluetooth.requestLEScan({acceptAllAdvertisements:true});
       navigator.bluetooth.addEventListener('advertisementreceived',e=>{
         const name=e.device.name||'';
-        addSignal({id:e.device.id,ssid:name||'BLE',rssi:e.rssi??-80,drone:/dji|tello|parrot|autel|skydio|drone/i.test(name)});
+        addSignal({id:e.device.id,ssid:name||'BLE',rssi:e.rssi??-80,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(name)});
       });
       statusEl.textContent='مسح بلوتوث حقيقي شغال…';
     }else{
       const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
-      addSignal({id:dev.id,ssid:dev.name||'BLE',rssi:-70,drone:/dji|tello|parrot|autel|skydio|drone/i.test(dev.name||'')});
+      addSignal({id:dev.id,ssid:dev.name||'BLE',rssi:-70,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(dev.name||'')});
       statusEl.textContent='تم اختيار جهاز بلوتوث حقيقي: '+(dev.name||dev.id);
     }
   }catch(e){statusEl.textContent='أُلغي مسح البلوتوث أو رُفض الإذن.'}
