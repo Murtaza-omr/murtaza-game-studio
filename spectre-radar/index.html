@@ -30,6 +30,18 @@ li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bo
 li.drone{color:#ff8080;font-weight:700}
 small{color:#888}
 footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1.8}
+.linkbox{margin:10px 4px;background:#101010;border:1px solid #333;border-radius:12px;padding:10px}
+.linkbox h3{font-size:13px;margin-bottom:8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#3a0505;color:#ff8080}
+.pill.on{background:#07150c;color:#4ade80}
+.pill.wait{background:#2a1a05;color:#fbbf24}
+.linkrow{display:flex;gap:6px;margin:6px 0}
+.linkrow input{flex:1;min-width:0;background:#000;border:1px solid #444;color:#fff;border-radius:8px;padding:10px;font-size:13px;direction:ltr;text-align:left}
+.linkrow input.code{flex:0 0 92px;text-align:center;letter-spacing:2px}
+.linkrow button{flex:0 0 auto;padding:10px 14px}
+.share{font-size:12px;color:#bbb;line-height:1.9;word-break:break-all}
+.share b{color:#fff;letter-spacing:2px}
+.share a{color:#ff8080}
 </style>
 </head>
 <body>
@@ -43,6 +55,19 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1
 <button id="bridgeBtn">الأدبتر: اتصال تلقائي</button>
 <button id="bleBtn" class="alt">مسح بلوتوث حقيقي</button>
 <button id="soundBtn" class="alt">🔊 صوت المسح: شغال</button>
+</div>
+<div class="linkbox">
+<h3>🔗 ربط اللابتوب — مزامنة حية <span class="pill" id="linkPill">غير مرتبط</span></h3>
+<div class="linkrow">
+<input id="hostIn" placeholder="IP اللابتوب:8765" autocomplete="off">
+<input id="codeIn" class="code" placeholder="الرمز" inputmode="numeric" autocomplete="off">
+<button id="linkBtn">اربط</button>
+</div>
+<div class="linkrow">
+<button id="rescanBtn" class="alt">🔄 مسح فوري باللابتوب</button>
+<button id="pingBtn" class="alt">🔔 تنبيه اللابتوب</button>
+</div>
+<div class="share" id="shareBox">شغّل SPECTRE-Radar.exe على اللابتوب: يطلع عنده رمز ربط ورابط مشاركة. افتح الرابط من هاتفك/لابتوب ثاني على نفس واي فاي البيت، أو أدخل IP اللابتوب والرمز هنا — ويطلع عندك نفس اللي يطلع باللابتوب لحظة بلحظة.</div>
 </div>
 <ul id="list"></ul>
 <footer>المطور مرتضى / Developer Mortada<br>يكشف كل جهاز يبث واي فاي/بلوتوث وكل أنواع الدرونات الباثّة؛ الصامت/التناظري يحتاج SDR. المسافة تقدير من قوة الإشارة، والاتجاه على الشاشة موضع عرض فقط — الاتجاه الحقيقي يحتاج هوائياً اتجاهياً.</footer>
@@ -106,22 +131,64 @@ function draw(){
   sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}requestAnimationFrame(draw);
 }
 draw();renderList();
-// --- Real source 1: laptop bridge (WiFi adapter via SPECTRE-Radar.exe) ---
-async function pollBridge(){
-  try{
-    const r=await fetch('http://127.0.0.1:8765/api/signals',{cache:'no-store'});
-    if(!r.ok)throw 0;const d=await r.json();
-    (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
-    (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
-    statusEl.textContent=d.error?('البرنامج شغال لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
-      :('📡 الأدبتر متصل: '+d.adapter+' · واي فاي '+(d.signals||[]).length+(d.summary?' (2.4:'+(d.summary.band_24||0)+' · 5:'+(d.summary.band_5||0)+' · 6:'+(d.summary.band_6||0)+' · مخفية:'+(d.summary.hidden||0)+' · درون:'+(d.summary.drones||0)+')':'')+' · أجهزة البيت '+(d.devices||[]).length+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر مسح '+new Date(d.time).toLocaleTimeString('ar-IQ'));
-  }catch(e){
-    statusEl.textContent='الوسيط المحلي غير متاح. شغّل SPECTRE-Radar.exe على اللابتوب مع أدبتر الواي فاي ثم اضغط اتصال. لا أهداف وهمية.';
+// --- Real source 1: laptop link (live sync / governance) ---
+// Mirrors the laptop radar exactly: SSE /api/events from SPECTRE-Radar.exe,
+// polling fallback. Same device: 127.0.0.1. Phone/second laptop: open the
+// share link from the laptop (http://<laptop-IP>:8765/?code=XXXXXX) or type
+// the laptop IP + pairing code below. Auto-reconnects with backoff.
+const pill=document.getElementById('linkPill'),hostIn=document.getElementById('hostIn'),codeIn=document.getElementById('codeIn'),shareBox=document.getElementById('shareBox');
+const qs=new URLSearchParams(location.search);
+let linkHost=qs.get('host')||localStorage.getItem('spectreHost')||(location.port==='8765'?location.host:'127.0.0.1:8765');
+let linkCode=qs.get('code')||localStorage.getItem('spectreCode')||'';
+hostIn.value=linkHost;codeIn.value=linkCode;
+let es=null,reconnectMs=1000,linked=false;
+function setPill(t,cls){pill.textContent=t;pill.className='pill '+(cls||'')}
+function bridgeBase(){let h=hostIn.value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');if(h&&!h.includes(':'))h+=':8765';return 'http://'+h}
+function applySnapshot(d){
+  // Exact mirror: drop previous bridge targets, keep only local BLE picks.
+  for(const [id,s] of signals){if(s.source!=='ble-local')signals.delete(id)}
+  (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
+  (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
+  renderList();
+  statusEl.textContent=d.error?('اللابتوب مرتبط لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
+    :('📡 مرتبط باللابتوب'+(d.laptop?' ('+d.laptop+')':'')+' · الأدبتر: '+d.adapter+' · واي فاي '+(d.signals||[]).length+(d.summary?' (2.4:'+(d.summary.band_24||0)+' · 5:'+(d.summary.band_5||0)+' · 6:'+(d.summary.band_6||0)+' · مخفية:'+(d.summary.hidden||0)+' · درون:'+(d.summary.drones||0)+')':'')+' · أجهزة البيت '+(d.devices||[]).length+' · مرتبطون هسه: '+(d.linked_clients||0)+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر تحديث '+new Date(d.time).toLocaleTimeString('ar-IQ'));
+  if(d.pair_code){ // only the laptop itself receives this
+    shareBox.innerHTML='رمز الربط: <b>'+d.pair_code+'</b><br>'+(d.share_links||[]).map(l=>'رابط مشاركة (نفس شبكة البيت): <a href="'+l+'">'+l+'</a> <button class="alt" style="flex:none;padding:4px 10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+l+'\');this.textContent=\'اننسخ ✓\'">نسخ</button>').join('<br>')+'<br><small>افتح الرابط من هاتفك أو لابتوب ثاني على نفس الواي فاي — يطلع عنده نفس هذا الرادار لحظة بلحظة ويكدر يطلب مسحاً فورياً. إذا ويندوز سأل عن الجدار الناري، اسمح للبرنامج على الشبكة الخاصة.</small>';
   }
 }
-document.getElementById('bridgeBtn').onclick=()=>{beep(1,880);pollBridge();clearInterval(bridgeTimer);bridgeTimer=setInterval(pollBridge,2000)};
-// auto-connect when served by the laptop program itself
-pollBridge();bridgeTimer=setInterval(pollBridge,2000);
+async function pollOnce(){
+  const r=await fetch(bridgeBase()+'/api/signals?code='+encodeURIComponent(codeIn.value.trim()),{cache:'no-store'});
+  if(r.status===401)throw new Error('code');
+  if(!r.ok)throw new Error('http');
+  applySnapshot(await r.json());
+}
+function connectLink(){
+  if(es){es.close();es=null}
+  clearInterval(bridgeTimer);
+  localStorage.setItem('spectreHost',hostIn.value.trim());localStorage.setItem('spectreCode',codeIn.value.trim());
+  setPill('جاري الربط…','wait');
+  const url=bridgeBase()+'/api/events?code='+encodeURIComponent(codeIn.value.trim());
+  try{es=new EventSource(url)}catch(e){es=null}
+  if(es){
+    es.onmessage=e=>{linked=true;reconnectMs=1000;setPill('مرتبط حياً ✓','on');try{applySnapshot(JSON.parse(e.data))}catch(_){}};
+    es.onerror=()=>{if(linked)setPill('انقطع — يعيد الربط…','wait');linked=false;es.close();es=null;
+      // polling fallback once, then retry SSE with backoff (auto-reconnect)
+      pollOnce().then(()=>{setPill('مرتبط (تحديث دوري) ✓','on');bridgeTimer=setInterval(()=>pollOnce().catch(()=>{}),2000)})
+      .catch(err=>{setPill(err.message==='code'?'الرمز غلط ✗':'غير مرتبط — يعيد…','');
+        statusEl.textContent=err.message==='code'?'رمز الربط غلط — خذ الرمز الظاهر بنافذة SPECTRE-Radar.exe على اللابتوب.':'ما وصلت للابتوب. تأكد: البرنامج شغال، نفس واي فاي البيت، IP والرمز صحيحان، والجدار الناري سامح. يعيد المحاولة تلقائياً…';
+        setTimeout(connectLink,reconnectMs);reconnectMs=Math.min(15000,reconnectMs*2)});};
+  }
+}
+document.getElementById('linkBtn').onclick=()=>{unlockAudio();beep(1,880);reconnectMs=1000;connectLink()};
+document.getElementById('bridgeBtn').onclick=()=>{unlockAudio();beep(1,880);reconnectMs=1000;connectLink()};
+async function control(action){
+  try{const r=await fetch(bridgeBase()+'/api/control?code='+encodeURIComponent(codeIn.value.trim()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+    if(!r.ok)throw 0;statusEl.textContent=action==='rescan'?'🔄 انطلب مسح فوري من اللابتوب — النتائج توصلك حية هنا.':'🔔 اللابتوب رنّ — الربط شغال.';beep(1,1320)}
+  catch(e){statusEl.textContent='ما وصل الأمر للابتوب — اربط أولاً وتأكد من الرمز.'}
+}
+document.getElementById('rescanBtn').onclick=()=>control('rescan');
+document.getElementById('pingBtn').onclick=()=>control('ping');
+connectLink();
 // --- Real source 2: Web Bluetooth advertisements ---
 document.getElementById('bleBtn').onclick=async()=>{
   if(!navigator.bluetooth){statusEl.textContent='هذا المتصفح لا يدعم Web Bluetooth. استخدم Chrome على اللابتوب/أندرويد، أو برنامج اللابتوب.';return}
@@ -130,12 +197,12 @@ document.getElementById('bleBtn').onclick=async()=>{
       await navigator.bluetooth.requestLEScan({acceptAllAdvertisements:true});
       navigator.bluetooth.addEventListener('advertisementreceived',e=>{
         const name=e.device.name||'';
-        addSignal({id:e.device.id,ssid:name||'BLE',rssi:e.rssi??-80,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(name)});
+        addSignal({source:'ble-local',id:e.device.id,ssid:name||'BLE',rssi:e.rssi??-80,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(name)});
       });
       statusEl.textContent='مسح بلوتوث حقيقي شغال…';
     }else{
       const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
-      addSignal({id:dev.id,ssid:dev.name||'BLE',rssi:-70,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(dev.name||'')});
+      addSignal({source:'ble-local',id:dev.id,ssid:dev.name||'BLE',rssi:-70,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(dev.name||'')});
       statusEl.textContent='تم اختيار جهاز بلوتوث حقيقي: '+(dev.name||dev.id);
     }
   }catch(e){statusEl.textContent='أُلغي مسح البلوتوث أو رُفض الإذن.'}
