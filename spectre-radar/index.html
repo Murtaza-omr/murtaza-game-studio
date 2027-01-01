@@ -105,14 +105,16 @@ function renderList(){
 }
 function escapeHtml(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function draw(){
+  requestAnimationFrame(draw);
   const W=680,C=W/2,R=320;ctx.clearRect(0,0,W,W);
   ctx.fillStyle='#0a0202';ctx.beginPath();ctx.arc(C,C,R,0,7);ctx.fill();
   for(let i=1;i<=4;i++){ctx.strokeStyle='rgba(255,42,42,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(C,C,R*i/4,0,7);ctx.stroke()}
   ctx.strokeStyle='rgba(255,42,42,.3)';
   for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(a)*R,C+Math.sin(a)*R);ctx.stroke()}
-  const grad=ctx.createConicGradient(sweep,C,C);
+  try{const grad=ctx.createConicGradient(sweep,C,C);
   grad.addColorStop(0,'rgba(255,40,40,.85)');grad.addColorStop(.12,'rgba(255,40,40,.12)');grad.addColorStop(.2,'transparent');grad.addColorStop(1,'transparent');
   ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,0,7);ctx.fill();
+  }catch(e){ctx.fillStyle='rgba(255,40,40,.35)';ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,sweep,sweep+.7);ctx.closePath();ctx.fill()}
   ctx.strokeStyle='#ff2a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(sweep)*R,C+Math.sin(sweep)*R);ctx.stroke();
   const now=Date.now();
   for(const s of signals.values()){
@@ -128,7 +130,7 @@ function draw(){
     ctx.fillText((s.ssid||s.id).slice(0,14),x,y-20);
   }
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(C,C,7,0,7);ctx.fill();
-  sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}requestAnimationFrame(draw);
+  sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}
 }
 draw();renderList();
 // --- Real source 1: laptop link (live sync / governance) ---
@@ -138,8 +140,9 @@ draw();renderList();
 // the laptop IP + pairing code below. Auto-reconnects with backoff.
 const pill=document.getElementById('linkPill'),hostIn=document.getElementById('hostIn'),codeIn=document.getElementById('codeIn'),shareBox=document.getElementById('shareBox');
 const qs=new URLSearchParams(location.search);
-let linkHost=qs.get('host')||localStorage.getItem('spectreHost')||(location.port==='8765'?location.host:'127.0.0.1:8765');
-let linkCode=qs.get('code')||localStorage.getItem('spectreCode')||'';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let linkHost=qs.get('host')||store.get('spectreHost')||(location.port==='8765'?location.host:'127.0.0.1:8765');
+let linkCode=qs.get('code')||store.get('spectreCode')||'';
 hostIn.value=linkHost;codeIn.value=linkCode;
 let es=null,reconnectMs=1000,linked=false;
 function setPill(t,cls){pill.textContent=t;pill.className='pill '+(cls||'')}
@@ -153,7 +156,7 @@ function applySnapshot(d){
   statusEl.textContent=d.error?('اللابتوب مرتبط لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
     :('📡 مرتبط باللابتوب'+(d.laptop?' ('+d.laptop+')':'')+' · الأدبتر: '+d.adapter+' · واي فاي '+(d.signals||[]).length+(d.summary?' (2.4:'+(d.summary.band_24||0)+' · 5:'+(d.summary.band_5||0)+' · 6:'+(d.summary.band_6||0)+' · مخفية:'+(d.summary.hidden||0)+' · درون:'+(d.summary.drones||0)+')':'')+' · أجهزة البيت '+(d.devices||[]).length+' · مرتبطون هسه: '+(d.linked_clients||0)+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر تحديث '+new Date(d.time).toLocaleTimeString('ar-IQ'));
   if(d.pair_code){ // only the laptop itself receives this
-    shareBox.innerHTML='رمز الربط: <b>'+d.pair_code+'</b><br>'+(d.share_links||[]).map(l=>'رابط مشاركة (نفس شبكة البيت): <a href="'+l+'">'+l+'</a> <button class="alt" style="flex:none;padding:4px 10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+l+'\');this.textContent=\'اننسخ ✓\'">نسخ</button>').join('<br>')+'<br><small>افتح الرابط من هاتفك أو لابتوب ثاني على نفس الواي فاي — يطلع عنده نفس هذا الرادار لحظة بلحظة ويكدر يطلب مسحاً فورياً. إذا ويندوز سأل عن الجدار الناري، اسمح للبرنامج على الشبكة الخاصة.</small>';
+    shareBox.innerHTML='رمز الربط: <b>'+d.pair_code+'</b><br>'+(d.share_warning?'<b style="color:#ffb3b3">⚠️ '+d.share_warning+'</b><br>':'')+(d.share_links||[]).map(l=>'رابط مشاركة (نفس شبكة البيت): <a href="'+l+'">'+l+'</a> <button class="alt" style="flex:none;padding:4px 10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+l+'\');this.textContent=\'اننسخ ✓\'">نسخ</button>').join('<br>')+'<br><small>افتح الرابط من هاتفك أو لابتوب ثاني على نفس الواي فاي — يطلع عنده نفس هذا الرادار لحظة بلحظة ويكدر يطلب مسحاً فورياً. إذا ويندوز سأل عن الجدار الناري، اسمح للبرنامج على الشبكة الخاصة.</small>';
   }
 }
 async function pollOnce(){
@@ -165,7 +168,7 @@ async function pollOnce(){
 function connectLink(){
   if(es){es.close();es=null}
   clearInterval(bridgeTimer);
-  localStorage.setItem('spectreHost',hostIn.value.trim());localStorage.setItem('spectreCode',codeIn.value.trim());
+  store.set('spectreHost',hostIn.value.trim());store.set('spectreCode',codeIn.value.trim());
   setPill('جاري الربط…','wait');
   const url=bridgeBase()+'/api/events?code='+encodeURIComponent(codeIn.value.trim());
   try{es=new EventSource(url)}catch(e){es=null}
