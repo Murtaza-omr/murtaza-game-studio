@@ -146,7 +146,15 @@ let code=qs.get('code')||store.get('spectreCode')||'';
 $('hostIn').value=host;$('codeIn').value=code;
 let es=null,timer=null,reconnectMs=1000,linked=false,lastError='',lastTry='';
 function log(m){const el=$('devLog');el.innerHTML=(new Date().toLocaleTimeString('en-GB')+' '+esc(m)+'<br>')+el.innerHTML}
-function base(){let h=$('hostIn').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(h&&!h.includes(':'))h+=':8765';return'http://'+h}
+function normCode(v){return v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'')}
+function parseHost(){
+  let h=$('hostIn').value.trim();
+  const m=h.match(/[?&]code=([0-9٠-٩]+)/); if(m)$('codeIn').value=normCode(m[1]);
+  h=h.replace(/^https?:\/\//i,'').replace(/[/?#].*$/,'');
+  $('hostIn').value=h; $('codeIn').value=normCode($('codeIn').value);
+  return h;
+}
+function base(){let h=parseHost();if(h&&!h.includes(':'))h+=':8765';return'http://'+h}
 function hostOnly(){return base().replace('http://','').split(':')[0]}
 function isLoopback(){return['127.0.0.1','localhost','::1'].includes(hostOnly())}
 function mixedBlocked(){return location.protocol==='https:'&&!isLoopback()}
@@ -163,6 +171,7 @@ function diag(){
   $('diag').innerHTML=steps.join('<br>');
 }
 function applySnapshot(d){
+  store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim());
   signals.clear();
   (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
   (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
@@ -190,7 +199,6 @@ function failReason(e){
 function connect(){
   if(es){es.close();es=null}
   clearInterval(timer);
-  store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim());
   lastTry=new Date().toLocaleTimeString('ar-IQ');log('connect '+base());
   if(mixedBlocked()){
     linked=false;lastError='المتصفح حجب HTTP داخل صفحة HTTPS.';
@@ -204,14 +212,16 @@ function connect(){
     if(es){es.close();es=null}
     const was=linked;linked=false;
     pollOnce().then(()=>{linked=true;setPill('مرتبط ✓','on');timer=setInterval(()=>pollOnce().catch(()=>{}),2000);diag()})
-    .catch(e=>{lastError=failReason(e);log('fail: '+e.message);setPill('غير مرتبط — يعيد…','');
-      statusEl.textContent=was?'انقطع — يعيد الربط…':'غير مرتبط — 🛠 المطور للتشخيص';diag();
+    .catch(e=>{lastError=failReason(e);log('fail: '+e.message);diag();
+      if(e.message==='code'){store.set('spectreCode','');setPill('الرمز غلط ✗','');statusEl.textContent='الرمز غلط — أدخل رمز اللابتوب الجديد';return}
+      setPill('غير مرتبط — يعيد…','');
+      statusEl.textContent=was?'انقطع — يعيد الربط…':'غير مرتبط — 🛠 المطور للتشخيص';
       setTimeout(connect,reconnectMs);reconnectMs=Math.min(15000,reconnectMs*2)});
   };
 }
 $('linkBtn').onclick=()=>{unlockAudio();reconnectMs=1000;connect()};
 $('directBtn').onclick=()=>{
-  const h=$('hostIn').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  const h=parseHost();
   if(!h||isLoopback()&&!sameOrigin){$('dev').classList.add('open');lastError='أدخل IP اللابتوب أولاً (مو 127.0.0.1).';diag();return}
   location.href='http://'+(h.includes(':')?h:h+':8765')+'/?code='+encodeURIComponent($('codeIn').value.trim());
 };
