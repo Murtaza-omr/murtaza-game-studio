@@ -234,7 +234,10 @@ svg.topo .nd{cursor:pointer}
 <div class="setRow"><div>🗑 مسح بيانات الربط المحفوظة<small>IP اللابتوب والرمز على هذا الجهاز</small></div><button id="setClearLink" class="alt">مسح</button></div>
 </section>
 
-<footer>المطور مرتضى / Developer Mortada</footer>
+<footer>المطور مرتضى / Developer Mortada
+<div id="visitors" style="margin-top:8px;font-size:12px;color:#9db4c8">👥 الزوار: <b id="vTotal">…</b> · 🌐 ويب <b id="vWeb">…</b> · 💻 تطبيق اللابتوب <b id="vLaptop">…</b> · ⬇️ ضغطات تنزيل <b id="vDl">…</b>
+<div style="font-size:10px;color:#667">عدّ حقيقي عبر Abacus — كل فتح جلسة يسجّل مرة وحدة؛ بلا إنترنت يظهر «غير متاح» مو رقم وهمي</div>
+<a id="dlApp" href="https://github.com/Murtaza-omr/spectre-radar" target="_blank" rel="noopener" style="color:#ff8080">⬇️ تنزيل تطبيق اللابتوب</a></div></footer>
 </div>
 
 <div id="toasts"></div>
@@ -1139,6 +1142,28 @@ if('serviceWorker'in navigator&&location.protocol!=='file:'&&!sameOrigin){
   // not on the laptop bridge origin: its "/" handler would answer sw.js with HTML
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+
+// ---------- visitor counter (real, Abacus free counter API) ----------
+// Each session open registers once: web preview vs laptop app (port 8765 bridge).
+// Download clicks counted separately. No fake numbers: failure shows غير متاح.
+(function(){
+  const NS='murtaza-omr-spectre-radar';
+  const src=(location.port==='8765')?'spectre-laptop':'spectre-web';
+  const api=(verb,key)=>fetch('https://abacus.jasoncameron.dev/'+verb+'/'+NS+'/'+key,{cache:'no-store'})
+    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>d.value);
+  const show=(id,v)=>{const e=$(id);if(e)e.textContent=(v==null?'غير متاح':Number(v).toLocaleString('ar-IQ'))};
+  let counted=false;
+  try{counted=!!sessionStorage.getItem('spectreCounted');if(!counted)sessionStorage.setItem('spectreCounted','1')}catch(e){}
+  const verb=counted?'get':'hit';
+  api(verb,'spectre-total').then(v=>show('vTotal',v)).catch(()=>show('vTotal',null));
+  api(verb,src).then(v=>show(src==='spectre-laptop'?'vLaptop':'vWeb',v)).catch(()=>show(src==='spectre-laptop'?'vLaptop':'vWeb',null));
+  api('get',src==='spectre-laptop'?'spectre-web':'spectre-laptop')
+    .then(v=>show(src==='spectre-laptop'?'vWeb':'vLaptop',v))
+    .catch(()=>show(src==='spectre-laptop'?'vWeb':'vLaptop',0));
+  api('get','spectre-downloads').then(v=>show('vDl',v)).catch(()=>show('vDl',0));
+  const dl=$('dlApp');
+  if(dl)dl.addEventListener('click',()=>{api('hit','spectre-downloads').then(v=>show('vDl',v)).catch(()=>{})});
+})();
 
 // ---------- init ----------
 syncSoundBtns();syncNotifyBtn();syncModeBtns();
