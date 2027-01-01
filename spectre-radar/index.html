@@ -38,9 +38,9 @@ footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1
 <canvas id="radar" width="680" height="680"></canvas>
 <div class="banner" id="banner">بانتظار مصدر إشارات حقيقي</div>
 <div class="bars" id="bars"></div>
-<div class="status" id="status">شغّل برنامج اللابتوب SPECTRE-Radar.exe مع أدبتر الواي فاي، أو فعّل مسح البلوتوث من الزر. بدون مصدر حقيقي ما تظهر أي أهداف. المس الشاشة مرة حتى يشتغل صوت المسح مع كل لفة.</div>
+<div class="status" id="status">وصّل تحويلة الأدبتر باللابتوب وشغّل SPECTRE-Radar.exe — يتعرف عليه فوراً ويبدأ مسح الواي فاي وكل أجهزة البيت (شبكة + بلوتوث) تلقائياً. المس الشاشة مرة حتى يشتغل صوت المسح مع كل لفة.</div>
 <div class="btns">
-<button id="bridgeBtn">اتصال بالأدبتر (اللابتوب)</button>
+<button id="bridgeBtn">الأدبتر: اتصال تلقائي</button>
 <button id="bleBtn" class="alt">مسح بلوتوث حقيقي</button>
 <button id="soundBtn" class="alt">🔊 صوت المسح: شغال</button>
 </div>
@@ -70,7 +70,8 @@ function addSignal(s){
 }
 function renderList(){
   const arr=[...signals.values()].sort((a,b)=>b.rssi-a.rssi);
-  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':''}${escapeHtml(s.ssid||'(مخفية)')} <small>${s.id}</small></span><span>${s.rssi} dBm · ~${s.dist.toFixed(0)}م${s.channel?' · CH'+s.channel:''}</span></li>`).join('')||'<li><small>لا إشارات بعد</small></li>';
+  const icons={wifi:'📶',lan:'🏠',bluetooth:'🔵'};
+  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${escapeHtml(s.ssid||'(مخفية)')} <small>${escapeHtml(s.kind||'')}${s.ip?' · '+s.ip:''} ${s.id}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}</span></li>`).join('')||'<li><small>لا أجهزة بعد — وصّل الأدبتر</small></li>';
   const best=arr[0];const level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
   [...barsEl.children].forEach((b,i)=>b.className=i<level?'on':'');
   const drones=arr.filter(s=>s.drone);
@@ -95,7 +96,7 @@ function draw(){
     const x=C+Math.cos(s.angle)*rr,y=C+Math.sin(s.angle)*rr;
     let diff=(sweep-s.angle)%(Math.PI*2);if(diff<0)diff+=Math.PI*2;
     const alpha=Math.max(.15,1-diff/(Math.PI*2));
-    ctx.fillStyle=s.drone?`rgba(255,60,60,${alpha})`:`rgba(255,170,170,${alpha})`;
+    ctx.fillStyle=s.drone?`rgba(255,60,60,${alpha})`:s.source==='lan'?`rgba(74,222,128,${alpha})`:s.source==='bluetooth'?`rgba(96,165,250,${alpha})`:`rgba(255,170,170,${alpha})`;
     ctx.shadowColor='#ff2a2a';ctx.shadowBlur=s.drone?26:12;
     ctx.beginPath();ctx.arc(x,y,s.drone?13:9,0,7);ctx.fill();ctx.shadowBlur=0;
     ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='center';
@@ -110,16 +111,17 @@ async function pollBridge(){
   try{
     const r=await fetch('http://127.0.0.1:8765/api/signals',{cache:'no-store'});
     if(!r.ok)throw 0;const d=await r.json();
-    (d.signals||[]).forEach(addSignal);
+    (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
+    (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
     statusEl.textContent=d.error?('البرنامج شغال لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
-      :('متصل بأدبتر الواي فاي عبر اللابتوب · '+d.adapter+' · آخر مسح '+new Date(d.time).toLocaleTimeString('ar-IQ'));
+      :('📡 الأدبتر متصل: '+d.adapter+' · واي فاي '+(d.signals||[]).length+' · أجهزة البيت '+(d.devices||[]).length+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر مسح '+new Date(d.time).toLocaleTimeString('ar-IQ'));
   }catch(e){
     statusEl.textContent='الوسيط المحلي غير متاح. شغّل SPECTRE-Radar.exe على اللابتوب مع أدبتر الواي فاي ثم اضغط اتصال. لا أهداف وهمية.';
   }
 }
-document.getElementById('bridgeBtn').onclick=()=>{beep(1,880);pollBridge();clearInterval(bridgeTimer);bridgeTimer=setInterval(pollBridge,4000)};
+document.getElementById('bridgeBtn').onclick=()=>{beep(1,880);pollBridge();clearInterval(bridgeTimer);bridgeTimer=setInterval(pollBridge,2000)};
 // auto-connect when served by the laptop program itself
-pollBridge();bridgeTimer=setInterval(pollBridge,4000);
+pollBridge();bridgeTimer=setInterval(pollBridge,2000);
 // --- Real source 2: Web Bluetooth advertisements ---
 document.getElementById('bleBtn').onclick=async()=>{
   if(!navigator.bluetooth){statusEl.textContent='هذا المتصفح لا يدعم Web Bluetooth. استخدم Chrome على اللابتوب/أندرويد، أو برنامج اللابتوب.';return}
