@@ -3,107 +3,111 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SPECTRE — Signal Radar | رادار الإشارات</title>
+<title>SPECTRE — Signal Radar</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#050505;color:#f5f5f5;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px}
-.device{width:min(440px,100%);background:linear-gradient(180deg,#141414,#0a0a0a);border:2px solid #2a2a2a;border-radius:26px;padding:18px 16px 14px;box-shadow:0 0 0 4px #000,0 0 44px rgba(255,30,30,.16),inset 0 0 30px rgba(0,0,0,.8);position:relative}
-.device:before,.device:after{content:"";position:absolute;top:70px;bottom:70px;width:14px;background:repeating-linear-gradient(180deg,transparent 0 16px,#ff2a2a 16px 20px);opacity:.75}
-.device:before{right:5px}.device:after{left:5px}
+.device{width:min(440px,100%);background:linear-gradient(180deg,#141414,#0a0a0a);border:2px solid #2a2a2a;border-radius:26px;padding:18px 16px 12px;box-shadow:0 0 44px rgba(255,30,30,.16)}
 h1{font-size:15px;letter-spacing:3px;text-align:center}
 h2{font-size:12px;letter-spacing:4px;text-align:center;color:#ffb3b3;margin:2px 0 10px}
 canvas{display:block;margin:0 auto;width:min(340px,86vw);height:min(340px,86vw)}
-.banner{margin:12px 4px 8px;background:#3a0505;border:1px solid #7a1010;color:#ff6b6b;text-align:center;font-weight:800;letter-spacing:2px;padding:11px;border-radius:8px;font-size:16px;transition:.2s}
+.banner{margin:12px 4px 8px;background:#3a0505;border:1px solid #7a1010;color:#ff6b6b;text-align:center;font-weight:800;letter-spacing:2px;padding:11px;border-radius:8px;font-size:16px}
 .banner.drone{background:#c40000;color:#fff;box-shadow:0 0 26px rgba(255,0,0,.75);animation:blink .5s 6}
 .banner.ok{background:#07150c;border-color:#14532d;color:#4ade80}
 @keyframes blink{50%{filter:brightness(1.7)}}
 .bars{display:flex;gap:3px;justify-content:center;margin:6px 0}
 .bars i{width:16px;height:8px;background:#2a2a2a;border-radius:2px}
 .bars i.on{background:#ff2a2a;box-shadow:0 0 8px #ff2a2a}
-.status{text-align:center;color:#bbb;font-size:13px;line-height:1.7;min-height:44px}
+.status{text-align:center;color:#bbb;font-size:13px;min-height:20px}
 .btns{display:flex;gap:8px;margin:10px 4px}
 button{flex:1;background:#c40000;color:#fff;border:0;border-radius:10px;padding:13px 6px;font-size:14px;font-weight:700;cursor:pointer}
 button.alt{background:#1c1c1c;border:1px solid #444}
 button:active{transform:scale(.97)}
-ul{list-style:none;margin:6px 4px;max-height:220px;overflow:auto}
-li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #222;font-size:13px}
-li.drone{color:#ff8080;font-weight:700}
-small{color:#888}
-footer{text-align:center;color:#777;font-size:11px;margin-top:10px;line-height:1.8}
-.linkbox{margin:10px 4px;background:#101010;border:1px solid #333;border-radius:12px;padding:10px}
-.linkbox h3{font-size:13px;margin-bottom:8px}
+.row{display:flex;gap:6px;margin:6px 4px}
+.row input{flex:1;min-width:0;background:#000;border:1px solid #444;color:#fff;border-radius:8px;padding:10px;font-size:13px;direction:ltr;text-align:left}
+.row input.code{flex:0 0 92px;text-align:center;letter-spacing:2px}
+.row button{flex:0 0 auto;padding:10px 14px}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#3a0505;color:#ff8080}
 .pill.on{background:#07150c;color:#4ade80}
 .pill.wait{background:#2a1a05;color:#fbbf24}
-.linkrow{display:flex;gap:6px;margin:6px 0}
-.linkrow input{flex:1;min-width:0;background:#000;border:1px solid #444;color:#fff;border-radius:8px;padding:10px;font-size:13px;direction:ltr;text-align:left}
-.linkrow input.code{flex:0 0 92px;text-align:center;letter-spacing:2px}
-.linkrow button{flex:0 0 auto;padding:10px 14px}
-.share{font-size:12px;color:#bbb;line-height:1.9;word-break:break-all}
-.share b{color:#fff;letter-spacing:2px}
-.share a{color:#ff8080}
+ul{list-style:none;margin:6px 4px;max-height:200px;overflow:auto}
+li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #222;font-size:13px}
+li.drone{color:#ff8080;font-weight:700}
+small{color:#888}
+footer{text-align:center;color:#777;font-size:11px;margin-top:8px}
+#dev{display:none;margin:10px 4px;background:#0d1117;border:1px solid #1f6feb;border-radius:12px;padding:12px;font-size:13px;line-height:2}
+#dev.open{display:block}
+#dev b{color:#58a6ff}
+#dev .ok{color:#4ade80}#dev .bad{color:#ff8080}#dev .warn{color:#fbbf24}
+#devLog{font-size:11px;color:#8b949e;line-height:1.7;direction:ltr;text-align:left;max-height:110px;overflow:auto}
+#qrBox{text-align:center}
+#qrBox img{width:190px;height:190px;background:#fff;border-radius:10px;padding:6px}
+#qrBox a{color:#ff8080;word-break:break-all;font-size:12px}
 </style>
 </head>
 <body>
 <div class="device">
 <h1>SPECTRE</h1><h2>SIGNAL RADAR</h2>
 <canvas id="radar" width="680" height="680"></canvas>
-<div class="banner" id="banner">بانتظار مصدر إشارات حقيقي</div>
+<div class="banner" id="banner">بانتظار الإشارات</div>
 <div class="bars" id="bars"></div>
-<div class="status" id="status">وصّل تحويلة الأدبتر باللابتوب وشغّل SPECTRE-Radar.exe — يتعرف عليه فوراً ويبدأ مسح الواي فاي وكل أجهزة البيت (شبكة + بلوتوث) تلقائياً. المس الشاشة مرة حتى يشتغل صوت المسح مع كل لفة.</div>
-<div class="btns">
-<button id="bridgeBtn">الأدبتر: اتصال تلقائي</button>
-<button id="bleBtn" class="alt">مسح بلوتوث حقيقي</button>
-<button id="soundBtn" class="alt">🔊 صوت المسح: شغال</button>
-</div>
-<div class="linkbox">
-<h3>🔗 ربط اللابتوب — مزامنة حية <span class="pill" id="linkPill">غير مرتبط</span></h3>
-<div class="linkrow">
+<div class="status" id="status">غير مرتبط</div>
+<div class="row">
 <input id="hostIn" placeholder="IP اللابتوب:8765" autocomplete="off">
 <input id="codeIn" class="code" placeholder="الرمز" inputmode="numeric" autocomplete="off">
 <button id="linkBtn">اربط</button>
 </div>
-<div class="linkrow">
-<button id="rescanBtn" class="alt">🔄 مسح فوري باللابتوب</button>
-<button id="pingBtn" class="alt">🔔 تنبيه اللابتوب</button>
+<div class="btns">
+<button id="directBtn">اتصال مباشر</button>
+<button id="soundBtn" class="alt">🔊</button>
+<button id="devBtn" class="alt">🛠 المطور</button>
 </div>
-<div class="share" id="shareBox">شغّل SPECTRE-Radar.exe على اللابتوب: يطلع عنده رمز ربط ورابط مشاركة. افتح الرابط من هاتفك/لابتوب ثاني على نفس واي فاي البيت، أو أدخل IP اللابتوب والرمز هنا — ويطلع عندك نفس اللي يطلع باللابتوب لحظة بلحظة.</div>
+<div id="dev">
+<b>🛠 نمط المطور — تشخيص الربط</b> <span class="pill" id="linkPill">غير مرتبط</span>
+<div id="diag"></div>
+<div class="btns">
+<button id="checkBtn" class="alt">فحص الاتصال</button>
+<button id="rescanBtn" class="alt">🔄 مسح فوري</button>
+<button id="pingBtn" class="alt">🔔 تنبيه</button>
+</div>
+<div id="qrBox"></div>
+<div id="devLog"></div>
 </div>
 <ul id="list"></ul>
-<footer>المطور مرتضى / Developer Mortada<br>يكشف كل جهاز يبث واي فاي/بلوتوث وكل أنواع الدرونات الباثّة؛ الصامت/التناظري يحتاج SDR. المسافة تقدير من قوة الإشارة، والاتجاه على الشاشة موضع عرض فقط — الاتجاه الحقيقي يحتاج هوائياً اتجاهياً.</footer>
+<footer>المطور مرتضى / Developer Mortada</footer>
 </div>
 <script>
-const cv=document.getElementById('radar'),ctx=cv.getContext('2d');
-const banner=document.getElementById('banner'),statusEl=document.getElementById('status'),listEl=document.getElementById('list'),barsEl=document.getElementById('bars');
-for(let i=0;i<12;i++){const b=document.createElement('i');barsEl.appendChild(b)}
-let signals=new Map(),sweep=0,known=new Set(),audio=null,bridgeTimer=null,soundOn=true,audioReady=false;
+const $=id=>document.getElementById(id);
+const cv=$('radar'),ctx=cv.getContext('2d'),banner=$('banner'),statusEl=$('status'),listEl=$('list'),barsEl=$('bars');
+for(let i=0;i<12;i++)barsEl.appendChild(document.createElement('i'));
+let signals=new Map(),sweep=0,known=new Set(),audio=null,soundOn=true,audioReady=false;
 function unlockAudio(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();audioReady=true}catch(e){}}
-addEventListener('pointerdown',unlockAudio);addEventListener('keydown',unlockAudio);
+addEventListener('pointerdown',unlockAudio);
 function tone(f,dur,type='sine',vol=.15,delay=0,slideTo=null){if(!soundOn||!audioReady)return;try{unlockAudio();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
-function sweepPing(){tone(1320,.55,'sine',.16,0,660);tone(2640,.3,'sine',.05,0,1320)}
+function sweepPing(){tone(1320,.55,'sine',.16,0,660)}
 function beep(n=2,f=1560){for(let i=0;i<n;i++)tone(f,.16,'square',.12,i*.22)}
-document.getElementById('soundBtn').onclick=e=>{unlockAudio();soundOn=!soundOn;e.target.textContent=soundOn?'🔊 صوت المسح: شغال':'🔇 صوت المسح: مطفي';if(soundOn)sweepPing()};
+$('soundBtn').onclick=e=>{unlockAudio();soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';if(soundOn)sweepPing()};
+$('devBtn').onclick=()=>{$('dev').classList.toggle('open');diag()};
 function hashAngle(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return(h%360)*Math.PI/180}
-function distFromRssi(r){return Math.pow(10,(-40-r)/(10*2.7))}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addSignal(s){
-  const id=s.bssid||s.id; if(!id)return;
-  const isNew=!known.has(id); known.add(id);
-  signals.set(id,{...s,id,angle:hashAngle(id),dist:s.distance_m||distFromRssi(s.rssi),seen:Date.now()});
-  if(isNew){ if(s.drone){banner.textContent='⚠ DRONE DETECTED';banner.className='banner drone';beep(4,1760);navigator.vibrate&&navigator.vibrate([200,100,200])}
-    else{banner.textContent='NEW SIGNAL';banner.className='banner';beep(1,1240)} }
-  renderList();
+  const id=s.bssid||s.id;if(!id)return;
+  const isNew=!known.has(id);known.add(id);
+  signals.set(id,{...s,id,angle:hashAngle(id),dist:s.distance_m||Math.pow(10,(-40-s.rssi)/27),seen:Date.now()});
+  if(isNew&&s.drone){beep(4,1760);navigator.vibrate&&navigator.vibrate([200,100,200])}
+  else if(isNew)beep(1,1240);
 }
 function renderList(){
   const arr=[...signals.values()].sort((a,b)=>b.rssi-a.rssi);
   const icons={wifi:'📶',lan:'🏠',bluetooth:'🔵'};
-  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${escapeHtml(s.ssid||'(مخفية)')} <small>${escapeHtml(s.kind||'')}${s.ip?' · '+s.ip:''} ${s.id}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}${s.security?' · '+escapeHtml(s.security):''}</span></li>`).join('')||'<li><small>لا أجهزة بعد — وصّل الأدبتر</small></li>';
-  const best=arr[0];const level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
+  listEl.innerHTML=arr.map(s=>`<li class="${s.drone?'drone':''}"><span>${s.drone?'🛸 ':(icons[s.source]||'📶')+' '}${esc(s.ssid||'(مخفية)')} <small>${esc(s.kind||'')}${s.ip?' · '+s.ip:''}</small></span><span>${s.source==='lan'?'بالبيت':'~'+s.dist.toFixed(0)+'م'}${s.channel?' · CH'+s.channel:''}${s.band?' · '+s.band:''}</span></li>`).join('');
+  const best=arr[0],level=best?Math.max(0,Math.min(12,Math.round((best.rssi+95)/4))):0;
   [...barsEl.children].forEach((b,i)=>b.className=i<level?'on':'');
   const drones=arr.filter(s=>s.drone);
   if(drones.length){banner.textContent='⚠ DRONE DETECTED';banner.className='banner drone'}
-  else if(arr.length){banner.textContent=arr.length+' SIGNAL'+(arr.length>1?'S':'');banner.className='banner ok'}
+  else if(arr.length){banner.textContent=arr.length+' SIGNALS';banner.className='banner ok'}
+  else{banner.textContent='بانتظار الإشارات';banner.className='banner'}
 }
-function escapeHtml(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function draw(){
   requestAnimationFrame(draw);
   const W=680,C=W/2,R=320;ctx.clearRect(0,0,W,W);
@@ -111,9 +115,9 @@ function draw(){
   for(let i=1;i<=4;i++){ctx.strokeStyle='rgba(255,42,42,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(C,C,R*i/4,0,7);ctx.stroke()}
   ctx.strokeStyle='rgba(255,42,42,.3)';
   for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(a)*R,C+Math.sin(a)*R);ctx.stroke()}
-  try{const grad=ctx.createConicGradient(sweep,C,C);
-  grad.addColorStop(0,'rgba(255,40,40,.85)');grad.addColorStop(.12,'rgba(255,40,40,.12)');grad.addColorStop(.2,'transparent');grad.addColorStop(1,'transparent');
-  ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,0,7);ctx.fill();
+  try{const g=ctx.createConicGradient(sweep,C,C);
+    g.addColorStop(0,'rgba(255,40,40,.85)');g.addColorStop(.12,'rgba(255,40,40,.12)');g.addColorStop(.2,'transparent');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,0,7);ctx.fill();
   }catch(e){ctx.fillStyle='rgba(255,40,40,.35)';ctx.beginPath();ctx.moveTo(C,C);ctx.arc(C,C,R,sweep,sweep+.7);ctx.closePath();ctx.fill()}
   ctx.strokeStyle='#ff2a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(sweep)*R,C+Math.sin(sweep)*R);ctx.stroke();
   const now=Date.now();
@@ -122,8 +126,8 @@ function draw(){
     const rr=Math.min(R-14,20+Math.log10(1+s.dist)/Math.log10(301)*R);
     const x=C+Math.cos(s.angle)*rr,y=C+Math.sin(s.angle)*rr;
     let diff=(sweep-s.angle)%(Math.PI*2);if(diff<0)diff+=Math.PI*2;
-    const alpha=Math.max(.15,1-diff/(Math.PI*2));
-    ctx.fillStyle=s.drone?`rgba(255,60,60,${alpha})`:s.source==='lan'?`rgba(74,222,128,${alpha})`:s.source==='bluetooth'?`rgba(96,165,250,${alpha})`:`rgba(255,170,170,${alpha})`;
+    const a=Math.max(.15,1-diff/(Math.PI*2));
+    ctx.fillStyle=s.drone?`rgba(255,60,60,${a})`:s.source==='lan'?`rgba(74,222,128,${a})`:s.source==='bluetooth'?`rgba(96,165,250,${a})`:`rgba(255,170,170,${a})`;
     ctx.shadowColor='#ff2a2a';ctx.shadowBlur=s.drone?26:12;
     ctx.beginPath();ctx.arc(x,y,s.drone?13:9,0,7);ctx.fill();ctx.shadowBlur=0;
     ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='center';
@@ -133,83 +137,104 @@ function draw(){
   sweep+=.022;if(sweep>=Math.PI*2){sweep-=Math.PI*2;sweepPing()}
 }
 draw();renderList();
-// --- Real source 1: laptop link (live sync / governance) ---
-// Mirrors the laptop radar exactly: SSE /api/events from SPECTRE-Radar.exe,
-// polling fallback. Same device: 127.0.0.1. Phone/second laptop: open the
-// share link from the laptop (http://<laptop-IP>:8765/?code=XXXXXX) or type
-// the laptop IP + pairing code below. Auto-reconnects with backoff.
-const pill=document.getElementById('linkPill'),hostIn=document.getElementById('hostIn'),codeIn=document.getElementById('codeIn'),shareBox=document.getElementById('shareBox');
+// --- Laptop link ---
 const qs=new URLSearchParams(location.search);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let linkHost=qs.get('host')||store.get('spectreHost')||(location.port==='8765'?location.host:'127.0.0.1:8765');
-let linkCode=qs.get('code')||store.get('spectreCode')||'';
-hostIn.value=linkHost;codeIn.value=linkCode;
-let es=null,reconnectMs=1000,linked=false;
-function setPill(t,cls){pill.textContent=t;pill.className='pill '+(cls||'')}
-function bridgeBase(){let h=hostIn.value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');if(h&&!h.includes(':'))h+=':8765';return 'http://'+h}
+const sameOrigin=location.port==='8765';
+let host=qs.get('host')||(sameOrigin?location.host:'')||store.get('spectreHost')||'127.0.0.1:8765';
+let code=qs.get('code')||store.get('spectreCode')||'';
+$('hostIn').value=host;$('codeIn').value=code;
+let es=null,timer=null,reconnectMs=1000,linked=false,lastError='',lastTry='';
+function log(m){const el=$('devLog');el.innerHTML=(new Date().toLocaleTimeString('en-GB')+' '+esc(m)+'<br>')+el.innerHTML}
+function base(){let h=$('hostIn').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(h&&!h.includes(':'))h+=':8765';return'http://'+h}
+function hostOnly(){return base().replace('http://','').split(':')[0]}
+function isLoopback(){return['127.0.0.1','localhost','::1'].includes(hostOnly())}
+function mixedBlocked(){return location.protocol==='https:'&&!isLoopback()}
+function setPill(t,cls){$('linkPill').textContent=t;$('linkPill').className='pill '+(cls||'')}
+function diag(){
+  const steps=[];
+  steps.push('الصفحة: '+location.protocol+'//'+location.host);
+  steps.push('اللابتوب: '+($('hostIn').value.trim()||'—'));
+  steps.push('الرمز: '+($('codeIn').value.trim()?'موجود ('+$('codeIn').value.trim().length+' أرقام)':'<span class="bad">مفقود</span>'));
+  steps.push('الحالة: '+(linked?'<span class="ok">مرتبط حياً ✓</span>':'<span class="bad">غير مرتبط</span>')+(lastTry?' · آخر محاولة '+lastTry:''));
+  if(mixedBlocked())steps.push('<span class="warn">⚠️ السبب: هاي الصفحة HTTPS والمتصفح يحجب الاتصال بـHTTP اللابتوب من داخلها. الحل: اضغط «اتصال مباشر» أو امسح QR من اللابتوب.</span>');
+  else if(lastError)steps.push('<span class="warn">⚠️ '+esc(lastError)+'</span>');
+  if(isLoopback()&&!sameOrigin)steps.push('<span class="warn">⚠️ 127.0.0.1 يعني هذا الجهاز نفسه، مو اللابتوب. أدخل IP اللابتوب الظاهر برابط المشاركة.</span>');
+  $('diag').innerHTML=steps.join('<br>');
+}
 function applySnapshot(d){
-  // Exact mirror: drop previous bridge targets, keep only local BLE picks.
-  for(const [id,s] of signals){if(s.source!=='ble-local')signals.delete(id)}
+  signals.clear();
   (d.signals||[]).forEach(s=>addSignal({...s,source:'wifi'}));
   (d.devices||[]).forEach(v=>addSignal({id:v.id,ssid:v.name,rssi:v.rssi,distance_m:v.distance_m,drone:v.drone,source:v.source,kind:v.kind,ip:v.ip}));
   renderList();
-  statusEl.textContent=d.error?('اللابتوب مرتبط لكن الأدبتر غير جاهز: '+d.error+(d.interface?' · الواجهة: '+d.interface:'')+' — وصّل الأدبتر وفعّل الواي فاي وخدمة الموقع Location. لا أهداف وهمية.')
-    :('📡 مرتبط باللابتوب'+(d.laptop?' ('+d.laptop+')':'')+' · الأدبتر: '+d.adapter+' · واي فاي '+(d.signals||[]).length+(d.summary?' (2.4:'+(d.summary.band_24||0)+' · 5:'+(d.summary.band_5||0)+' · 6:'+(d.summary.band_6||0)+' · مخفية:'+(d.summary.hidden||0)+' · درون:'+(d.summary.drones||0)+')':'')+' · أجهزة البيت '+(d.devices||[]).length+' · مرتبطون هسه: '+(d.linked_clients||0)+(d.adapter_event?' · '+d.adapter_event:'')+' · آخر تحديث '+new Date(d.time).toLocaleTimeString('ar-IQ'));
-  if(d.pair_code){ // only the laptop itself receives this
-    shareBox.innerHTML='رمز الربط: <b>'+d.pair_code+'</b><br>'+(d.share_warning?'<b style="color:#ffb3b3">⚠️ '+d.share_warning+'</b><br>':'')+(d.share_links||[]).map(l=>'رابط مشاركة (نفس شبكة البيت): <a href="'+l+'">'+l+'</a> <button class="alt" style="flex:none;padding:4px 10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+l+'\');this.textContent=\'اننسخ ✓\'">نسخ</button>').join('<br>')+'<br><small>افتح الرابط من هاتفك أو لابتوب ثاني على نفس الواي فاي — يطلع عنده نفس هذا الرادار لحظة بلحظة ويكدر يطلب مسحاً فورياً. إذا ويندوز سأل عن الجدار الناري، اسمح للبرنامج على الشبكة الخاصة.</small>';
+  statusEl.textContent='📡 مرتبط'+(d.laptop?' · '+d.laptop:'')+' · واي فاي '+(d.signals||[]).length+' · أجهزة '+(d.devices||[]).length+(d.error?' · الأدبتر: '+d.error:'');
+  if(d.pair_code){
+    $('codeIn').value=d.pair_code;
+    const links=d.share_links||[];
+    $('qrBox').innerHTML=links.length
+      ?'<div>امسح بكاميرا الآيفون:</div><img src="/api/qr.png?t='+Date.now()+'" alt="QR"><br><a href="'+links[0]+'">'+links[0]+'</a>'+(links[1]?'<br><a href="'+links[1]+'">'+links[1]+'</a>':'')
+      :'<span class="warn">⚠️ '+(d.share_warning||'اللابتوب مو متصل بشبكة البيت — وصّله بواي فاي البيت.')+'</span>';
   }
+  diag();
 }
 async function pollOnce(){
-  const r=await fetch(bridgeBase()+'/api/signals?code='+encodeURIComponent(codeIn.value.trim()),{cache:'no-store'});
+  const r=await fetch(base()+'/api/signals?code='+encodeURIComponent($('codeIn').value.trim()),{cache:'no-store'});
   if(r.status===401)throw new Error('code');
-  if(!r.ok)throw new Error('http');
+  if(!r.ok)throw new Error('http '+r.status);
   applySnapshot(await r.json());
 }
-function connectLink(){
+function failReason(e){
+  if(e&&e.message==='code')return'رمز الربط غلط — خذ الرمز الظاهر على اللابتوب.';
+  return'ما وصلت للابتوب — تأكد: البرنامج شغال، نفس واي فاي البيت، IP صحيح، والجدار الناري سامح على الشبكة الخاصة.';
+}
+function connect(){
   if(es){es.close();es=null}
-  clearInterval(bridgeTimer);
-  store.set('spectreHost',hostIn.value.trim());store.set('spectreCode',codeIn.value.trim());
-  setPill('جاري الربط…','wait');
-  const url=bridgeBase()+'/api/events?code='+encodeURIComponent(codeIn.value.trim());
-  try{es=new EventSource(url)}catch(e){es=null}
-  if(es){
-    es.onmessage=e=>{linked=true;reconnectMs=1000;setPill('مرتبط حياً ✓','on');try{applySnapshot(JSON.parse(e.data))}catch(_){}};
-    es.onerror=()=>{if(linked)setPill('انقطع — يعيد الربط…','wait');linked=false;es.close();es=null;
-      // polling fallback once, then retry SSE with backoff (auto-reconnect)
-      pollOnce().then(()=>{setPill('مرتبط (تحديث دوري) ✓','on');bridgeTimer=setInterval(()=>pollOnce().catch(()=>{}),2000)})
-      .catch(err=>{setPill(err.message==='code'?'الرمز غلط ✗':'غير مرتبط — يعيد…','');
-        statusEl.textContent=err.message==='code'?'رمز الربط غلط — خذ الرمز الظاهر بنافذة SPECTRE-Radar.exe على اللابتوب.':'ما وصلت للابتوب. تأكد: البرنامج شغال، نفس واي فاي البيت، IP والرمز صحيحان، والجدار الناري سامح. يعيد المحاولة تلقائياً…';
-        setTimeout(connectLink,reconnectMs);reconnectMs=Math.min(15000,reconnectMs*2)});};
+  clearInterval(timer);
+  store.set('spectreHost',$('hostIn').value.trim());store.set('spectreCode',$('codeIn').value.trim());
+  lastTry=new Date().toLocaleTimeString('ar-IQ');log('connect '+base());
+  if(mixedBlocked()){
+    linked=false;lastError='المتصفح حجب HTTP داخل صفحة HTTPS.';
+    setPill('محجوب — اتصال مباشر','');statusEl.textContent='اضغط «اتصال مباشر»';diag();return;
   }
+  setPill('جاري الربط…','wait');statusEl.textContent='جاري الربط…';diag();
+  try{es=new EventSource(base()+'/api/events?code='+encodeURIComponent($('codeIn').value.trim()))}catch(e){es=null}
+  if(!es){pollOnce().catch(e=>{lastError=failReason(e);setPill('غير مرتبط','');statusEl.textContent='غير مرتبط — 🛠 المطور للتشخيص';diag()});return}
+  es.onmessage=e=>{linked=true;lastError='';reconnectMs=1000;setPill('مرتبط حياً ✓','on');try{applySnapshot(JSON.parse(e.data))}catch(_){}};
+  es.onerror=()=>{
+    if(es){es.close();es=null}
+    const was=linked;linked=false;
+    pollOnce().then(()=>{linked=true;setPill('مرتبط ✓','on');timer=setInterval(()=>pollOnce().catch(()=>{}),2000);diag()})
+    .catch(e=>{lastError=failReason(e);log('fail: '+e.message);setPill('غير مرتبط — يعيد…','');
+      statusEl.textContent=was?'انقطع — يعيد الربط…':'غير مرتبط — 🛠 المطور للتشخيص';diag();
+      setTimeout(connect,reconnectMs);reconnectMs=Math.min(15000,reconnectMs*2)});
+  };
 }
-document.getElementById('linkBtn').onclick=()=>{unlockAudio();beep(1,880);reconnectMs=1000;connectLink()};
-document.getElementById('bridgeBtn').onclick=()=>{unlockAudio();beep(1,880);reconnectMs=1000;connectLink()};
-async function control(action){
-  try{const r=await fetch(bridgeBase()+'/api/control?code='+encodeURIComponent(codeIn.value.trim()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-    if(!r.ok)throw 0;statusEl.textContent=action==='rescan'?'🔄 انطلب مسح فوري من اللابتوب — النتائج توصلك حية هنا.':'🔔 اللابتوب رنّ — الربط شغال.';beep(1,1320)}
-  catch(e){statusEl.textContent='ما وصل الأمر للابتوب — اربط أولاً وتأكد من الرمز.'}
-}
-document.getElementById('rescanBtn').onclick=()=>control('rescan');
-document.getElementById('pingBtn').onclick=()=>control('ping');
-connectLink();
-// --- Real source 2: Web Bluetooth advertisements ---
-document.getElementById('bleBtn').onclick=async()=>{
-  if(!navigator.bluetooth){statusEl.textContent='هذا المتصفح لا يدعم Web Bluetooth. استخدم Chrome على اللابتوب/أندرويد، أو برنامج اللابتوب.';return}
-  try{
-    if(navigator.bluetooth.requestLEScan){
-      await navigator.bluetooth.requestLEScan({acceptAllAdvertisements:true});
-      navigator.bluetooth.addEventListener('advertisementreceived',e=>{
-        const name=e.device.name||'';
-        addSignal({source:'ble-local',id:e.device.id,ssid:name||'BLE',rssi:e.rssi??-80,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(name)});
-      });
-      statusEl.textContent='مسح بلوتوث حقيقي شغال…';
-    }else{
-      const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
-      addSignal({source:'ble-local',id:dev.id,ssid:dev.name||'BLE',rssi:-70,drone:/dji|tello|parrot|autel|skydio|mavic|phantom|inspire|avata|anafi|bebop|evo|fimi|holy.?stone|potensic|hubsan|sjrc|betafpv|geprc|iflight|eachine|syma|jjrc|yuneec|hover|drone|uav|fpv/i.test(dev.name||'')});
-      statusEl.textContent='تم اختيار جهاز بلوتوث حقيقي: '+(dev.name||dev.id);
-    }
-  }catch(e){statusEl.textContent='أُلغي مسح البلوتوث أو رُفض الإذن.'}
+$('linkBtn').onclick=()=>{unlockAudio();reconnectMs=1000;connect()};
+$('directBtn').onclick=()=>{
+  const h=$('hostIn').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  if(!h||isLoopback()&&!sameOrigin){$('dev').classList.add('open');lastError='أدخل IP اللابتوب أولاً (مو 127.0.0.1).';diag();return}
+  location.href='http://'+(h.includes(':')?h:h+':8765')+'/?code='+encodeURIComponent($('codeIn').value.trim());
 };
+$('checkBtn').onclick=async()=>{
+  log('health check '+base());
+  if(mixedBlocked()){lastError='المتصفح حجب HTTP داخل صفحة HTTPS — استخدم اتصال مباشر أو QR.';diag();return}
+  try{
+    const r=await fetch(base()+'/api/health',{cache:'no-store'});
+    const d=await r.json();
+    log('health ok: '+JSON.stringify(d));
+    lastError=d.lan_ready?'':'اللابتوب شغال لكن مو متصل بشبكة البيت.';
+    if(d.lan_ready)connect();
+  }catch(e){lastError=failReason(e);log('health fail');}
+  diag();
+};
+async function control(action){
+  try{const r=await fetch(base()+'/api/control?code='+encodeURIComponent($('codeIn').value.trim()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+    if(!r.ok)throw 0;statusEl.textContent=action==='rescan'?'🔄 مسح فوري انطلب':'🔔 اللابتوب رنّ';beep(1,1320)}
+  catch(e){statusEl.textContent='ما وصل الأمر — اربط أولاً'}
+}
+$('rescanBtn').onclick=()=>control('rescan');
+$('pingBtn').onclick=()=>control('ping');
+diag();connect();
 </script>
 </body>
 </html>
