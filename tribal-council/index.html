@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>مجلس القبائل: صراع الواحات | Tribal Council: Oasis Dominion — المطور مرتضى</title>
+<meta name="description" content="لعبة استراتيجية حرب قبائل عربية بالأدوار على خريطة 3D: جنّد الفرسان، هاجم الجيران، وسيطر على الواحات الخمس قبل نهاية 40 دوراً. من MURTAZA GAME STUDIO، لمس وكيبورد، عربي/EN.">
+<meta property="og:title" content="Tribal Council: Oasis Dominion — MURTAZA GAME STUDIO">
+<meta property="og:description" content="Turn-based Arab tribal strategy on a 3D desert board. Recruit riders, raid neighbours, seize all five oases. Touch + keyboard, Arabic/EN.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1c0f06;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Kufi Arabic",sans-serif;color:#fff;overscroll-behavior:none}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 42%,transparent 55%,rgba(20,8,0,.55) 100%)}
+/* ---------- HUD ---------- */
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;display:none;flex-direction:column;gap:6px;padding:8px 10px 4px;pointer-events:none;animation:hudIn .55s cubic-bezier(.34,1.4,.64,1)}
+@keyframes hudIn{from{transform:translateY(-52px);opacity:0}}
+#brand{display:flex;align-items:center;gap:8px}
+#brand .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#0d9488,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 16px rgba(245,158,11,.55);animation:pulse 2.2s ease-in-out infinite;flex:none}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1) rotate(-3deg)}}
+#brand .ttl{flex:1;line-height:1.15;min-width:0}
+#brand .ttl b{font-size:15px;letter-spacing:.3px;white-space:nowrap;text-shadow:0 2px 8px #000}
+#brand .ttl span{display:block;font-size:9.5px;color:#fcd34d;letter-spacing:1.8px;white-space:nowrap}
+.chip{padding:5px 9px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(30,18,6,.66);border:1px solid rgba(251,191,36,.45);white-space:nowrap;backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.chip.pop{animation:pop .38s cubic-bezier(.34,1.8,.64,1)}
+@keyframes pop{40%{transform:scale(1.3)}}
+#chips{display:flex;gap:6px;flex-wrap:wrap}
+#oasisBar{height:15px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(45,212,191,.5);position:relative;backdrop-filter:blur(6px)}
+#oasisFill{height:100%;width:0%;background:linear-gradient(90deg,#0d9488,#2dd4bf,#f59e0b);transition:width .5s cubic-bezier(.34,1.3,.64,1);border-radius:999px}
+#oasisBar em{position:absolute;inset:0;font-style:normal;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000;letter-spacing:.5px}
+#eventLine{min-height:20px;font-size:13px;font-weight:700;color:#fde68a;text-shadow:0 1px 6px #000;background:rgba(30,18,6,.5);border-radius:10px;padding:3px 10px;backdrop-filter:blur(6px);border:1px solid rgba(251,191,36,.25)}
+/* ---------- banner / floats ---------- */
+#banner{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);z-index:40;font-size:30px;font-weight:900;text-align:center;pointer-events:none;opacity:0;text-shadow:0 3px 0 rgba(0,0,0,.45),0 6px 26px rgba(0,0,0,.8);letter-spacing:.5px;white-space:nowrap}
+#banner.show{animation:bannerIn 1.6s cubic-bezier(.34,1.4,.64,1) forwards}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+.floatTxt{position:fixed;z-index:41;font-weight:900;font-size:19px;pointer-events:none;text-shadow:0 2px 6px #000;transform:translate(-50%,-50%);animation:floatUp 1.15s ease-out forwards}
+@keyframes floatUp{to{transform:translate(-50%,-190%);opacity:0}}
+/* ---------- side buttons ---------- */
+#sideBtns{display:none;flex-direction:row;gap:8px;justify-content:flex-end;pointer-events:none}
+.sideBtn{width:48px;height:48px;border-radius:14px;border:1px solid rgba(251,191,36,.5);background:rgba(30,18,6,.68);color:#fff;font-size:19px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 3px 12px rgba(0,0,0,.4);transition:transform .15s cubic-bezier(.34,1.8,.64,1);pointer-events:auto}
+.sideBtn:active{transform:scale(.88)}
+/* ---------- controls ---------- */
+#controls{position:fixed;left:0;right:0;bottom:24px;height:104px;z-index:25;display:none;gap:10px;padding:0 12px;align-items:stretch;animation:ctrlIn .55s cubic-bezier(.34,1.4,.64,1)}
+@keyframes ctrlIn{from{transform:translateY(70px);opacity:0}}
+.bigBtn{border:none;border-radius:22px;color:#fff;font-family:inherit;font-weight:900;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.8,.64,1),filter .2s;touch-action:none}
+.bigBtn:active{transform:scale(.93)}
+.bigBtn:disabled{filter:grayscale(.7) brightness(.65)}
+#recruitBtn{width:96px;height:104px;font-size:17px;line-height:1.35;background:linear-gradient(160deg,#0d9488,#115e59);box-shadow:0 8px 24px rgba(13,148,136,.55),inset 0 2px 0 rgba(255,255,255,.35);border:1px solid rgba(45,212,191,.7)}
+#recruitBtn small{display:block;font-size:13px;color:#99f6e4}
+#selInfo{flex:1;min-width:0;border-radius:22px;background:rgba(30,18,6,.68);border:1px solid rgba(251,191,36,.4);backdrop-filter:blur(8px);padding:8px 11px;font-size:12.5px;overflow:hidden;font-weight:700;line-height:1.5;display:flex;flex-direction:column;justify-content:center;text-shadow:0 1px 4px #000}
+#selInfo b{color:#fcd34d;font-size:14px}
+#endBtn{width:150px;height:104px;font-size:23px;line-height:1.3;background:linear-gradient(160deg,#f59e0b,#b45309);box-shadow:0 10px 30px rgba(245,158,11,.6),inset 0 2px 0 rgba(255,255,255,.45);border:1px solid rgba(253,224,71,.8);animation:endGlow 2s ease-in-out infinite}
+#endBtn small{display:block;font-size:12.5px;color:#fef3c7;font-weight:700}
+@keyframes endGlow{0%,100%{box-shadow:0 10px 30px rgba(245,158,11,.45)}50%{box-shadow:0 10px 42px rgba(245,158,11,.85)}}
+.shake{animation:shakeA .4s}
+@keyframes shakeA{20%{transform:translateX(-6px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(3px)}}
+#foot{position:fixed;left:0;right:0;bottom:3px;z-index:24;text-align:center;font-size:10.5px;color:rgba(255,237,213,.85);text-shadow:0 1px 4px #000;pointer-events:none;letter-spacing:.3px}
+#foot b{color:#fcd34d}
+/* ---------- overlays ---------- */
+.ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,rgba(120,53,15,.35),rgba(12,5,0,.78) 75%)}
+.card{width:min(440px,100%);max-height:94vh;overflow:auto;border-radius:28px;padding:24px 22px 18px;text-align:center;background:linear-gradient(170deg,rgba(69,36,8,.92),rgba(28,16,4,.95));border:1px solid rgba(251,191,36,.55);box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(10px);animation:cardIn .6s cubic-bezier(.34,1.45,.64,1)}
+@keyframes cardIn{from{transform:translateY(46px) scale(.92);opacity:0}}
+.card .emblem{font-size:52px;animation:pulse 2s ease-in-out infinite;display:inline-block;filter:drop-shadow(0 6px 14px rgba(245,158,11,.6))}
+h1{margin:6px 0 2px;font-size:31px;line-height:1.25;font-weight:900;background:linear-gradient(90deg,#fde68a,#f59e0b,#2dd4bf,#fde68a);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleFlow 3.4s linear infinite}
+@keyframes titleFlow{to{background-position:220% 0}}
+.sub{color:#fcd34d;font-size:13px;font-weight:800;letter-spacing:2.2px;margin-bottom:12px}
+.how{text-align:start;font-size:14.5px;line-height:1.75;background:rgba(0,0,0,.32);border:1px solid rgba(251,191,36,.3);border-radius:16px;padding:12px 16px;margin:12px 0}
+.how div{margin:3px 0}
+.playBtn{width:100%;height:76px;font-size:25px;border-radius:22px;border:1px solid rgba(253,224,71,.85);background:linear-gradient(160deg,#f59e0b,#b45309);color:#fff;font-family:inherit;font-weight:900;cursor:pointer;box-shadow:0 12px 34px rgba(245,158,11,.55);transition:transform .15s cubic-bezier(.34,1.8,.64,1);animation:endGlow 2s ease-in-out infinite}
+.playBtn:active{transform:scale(.94)}
+.ghostBtn{width:100%;height:56px;margin-top:10px;font-size:17px;border-radius:18px;border:1px solid rgba(45,212,191,.6);background:rgba(13,148,136,.25);color:#ccfbf1;font-family:inherit;font-weight:800;cursor:pointer;transition:transform .15s}
+.ghostBtn:active{transform:scale(.95)}
+.bestLine{margin-top:12px;font-size:14px;color:#fde68a;font-weight:800}
+.sig{margin-top:14px;font-size:11px;letter-spacing:2.4px;color:#fcd34d;font-weight:900}
+.credit{margin-top:4px;font-size:13px;color:#ffedd5;font-weight:700}
+.contact{margin-top:3px;font-size:12px;color:rgba(255,237,213,.8);direction:ltr}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.stat{background:rgba(0,0,0,.35);border:1px solid rgba(251,191,36,.35);border-radius:16px;padding:10px 6px}
+.stat b{display:block;font-size:23px;color:#fde68a}
+.stat span{font-size:12px;color:#ffedd5;font-weight:700}
+#endTitle{font-size:36px}
+@media (max-width:430px){#endBtn{width:146px;font-size:20px}#recruitBtn{width:92px;font-size:15px}h1{font-size:27px}#banner{font-size:24px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="vignette"></div>
+
+<header id="hud">
+  <div id="brand">
+    <div class="logo">⚔️</div>
+    <div class="ttl"><b id="hudTitle">مجلس القبائل: صراع الواحات</b><span>MURTAZA GAME STUDIO</span></div>
+    <div class="chip" id="chipScore">⭐ 0</div>
+  </div>
+  <div id="chips">
+    <div class="chip" id="chipGold">🪙 0</div>
+    <div class="chip" id="chipTurn">🔄 1/40</div>
+    <div class="chip" id="chipOases">🌴 0/5</div>
+    <div class="chip" id="chipTiles">🏕️ 0</div>
+    <div class="chip" id="chipTroops">🐎 0</div>
+  </div>
+  <div id="oasisBar"><div id="oasisFill"></div><em id="oasisTxt"></em></div>
+  <div id="eventLine"></div>
+  <div id="sideBtns">
+    <button class="sideBtn" id="langBtn" aria-label="Language">EN</button>
+    <button class="sideBtn" id="soundBtn" aria-label="Sound">🔊</button>
+    <button class="sideBtn" id="camBtn" aria-label="Camera">🎥</button>
+    <button class="sideBtn" id="pauseBtn" aria-label="Pause">⏸️</button>
+    <button class="sideBtn" id="helpBtn" aria-label="Help">❓</button>
+  </div>
+</header>
+
+<div id="banner"></div>
+
+<div id="controls">
+  <button class="bigBtn" id="recruitBtn"></button>
+  <div id="selInfo"></div>
+  <button class="bigBtn" id="endBtn"></button>
+</div>
+
+<div id="foot"><b>DEVELOPED BY MURTAZA</b> · MURTAZA GAME STUDIO · المطور مرتضى / Developer Mortada · <span dir="ltr">@hd34 · +17633422732 · +447576061496</span></div>
+
+<div class="ov" id="menuOv">
+  <div class="card">
+    <div class="emblem">🏜️</div>
+    <h1 id="menuTitle">مجلس القبائل: صراع الواحات</h1>
+    <div class="sub">TRIBAL COUNCIL: OASIS DOMINION</div>
+    <div class="how" id="menuHow"></div>
+    <button class="playBtn" id="startBtn">▶ العب</button>
+    <div class="bestLine" id="menuBest"></div>
+    <div class="sig">DEVELOPED BY MURTAZA · MURTAZA GAME STUDIO</div>
+    <div class="credit">المطور مرتضى / Developer Mortada</div>
+    <div class="contact">@hd34 · +17633422732 · +447576061496</div>
+  </div>
+</div>
+
+<div class="ov" id="endOv" style="display:none">
+  <div class="card">
+    <div class="emblem" id="endEmblem">🏆</div>
+    <h1 id="endTitle"></h1>
+    <div class="sub" id="endReason"></div>
+    <div class="stats">
+      <div class="stat"><b id="stScore">0</b><span id="stScoreL"></span></div>
+      <div class="stat"><b id="stBest">0</b><span id="stBestL"></span></div>
+      <div class="stat"><b id="stOases">0/5</b><span id="stOasesL"></span></div>
+      <div class="stat"><b id="stTurns">0</b><span id="stTurnsL"></span></div>
+    </div>
+    <button class="playBtn" id="againBtn"></button>
+    <div class="sig">DEVELOPED BY MURTAZA · MURTAZA GAME STUDIO</div>
+    <div class="credit">المطور مرتضى / Developer Mortada</div>
+    <div class="contact">@hd34 · +17633422732 · +447576061496</div>
+  </div>
+</div>
+
+<div class="ov" id="pauseOv" style="display:none">
+  <div class="card">
+    <div class="emblem">⏸️</div>
+    <h1 id="pauseTitle"></h1>
+    <button class="playBtn" id="resumeBtn"></button>
+    <button class="ghostBtn" id="restartBtn"></button>
+    <div class="sig">DEVELOPED BY MURTAZA · MURTAZA GAME STUDIO</div>
+    <div class="credit">المطور مرتضى / Developer Mortada</div>
+    <div class="contact">@hd34 · +17633422732 · +447576061496</div>
+  </div>
+</div>
+
+<div class="ov" id="helpOv" style="display:none">
+  <div class="card">
+    <div class="emblem">📜</div>
+    <h1 id="helpTitle"></h1>
+    <div class="how" id="helpHow"></div>
+    <button class="playBtn" id="helpCloseBtn"></button>
+    <div class="sig">DEVELOPED BY MURTAZA · MURTAZA GAME STUDIO</div>
+    <div class="credit">المطور مرتضى / Developer Mortada</div>
+    <div class="contact">@hd34 · +17633422732 · +447576061496</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ================= PURE GAME LOGIC (seeded, testable) ================= */
+/*LOGIC-START*/
+const TC = (() => {
+  "use strict";
+  const W = 7, H = 5, MAX_TURNS = 40, RECRUIT_COST = 20, RECRUIT_N = 5;
+  const OASES = [[1,1],[5,1],[3,2],[1,3],[5,3]];
+  const FACTIONS = ["player","red","purple"];
+
+  function rngNext(s){ /* mulberry32, state kept in s.rngState */
+    s.rngState = (s.rngState + 0x6D2B79F5) >>> 0;
+    let t = s.rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function tileAt(s,x,y){
+    if (x < 0 || y < 0 || x >= W || y >= H) return null;
+    return s.tiles[y * W + x];
+  }
+  function neighbors(s,x,y){
+    const out = [];
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(d => {
+      const t = tileAt(s, x + d[0], y + d[1]); if (t) out.push(t);
+    });
+    return out;
+  }
+  function countTiles(s,f){ return s.tiles.filter(t => t.owner === f).length; }
+  function countOases(s,f){ return s.tiles.filter(t => t.owner === f && t.oasis).length; }
+  function totalTroops(s,f){
+    return s.tiles.filter(t => t.owner === f).reduce((a,t) => a + t.troops, 0);
+  }
+  function income(s,f){ return countOases(s,f) * 8 + countTiles(s,f) * 2; }
+
+  function createGame(seed){
+    seed = (seed >>> 0) || 1;
+    const s = { W, H, seed, rngState: seed, turn: 1, status: "playing", endReason: null,
+      tiles: [], gold: { player: 30, red: 30, purple: 30 },
+      stats: { battles: 0, recruits: 0, captures: 0 } };
+    const oasisSet = new Set(OASES.map(o => o[0] + "," + o[1]));
+    const starts = {
+      "0,1":["player",10], "0,2":["player",14], "0,3":["player",10], "1,2":["player",12],
+      "6,1":["red",10],    "6,2":["red",14],    "6,3":["red",10],    "5,2":["red",12],
+      "2,0":["purple",10], "3,0":["purple",14], "3,4":["purple",14], "4,4":["purple",10]
+    };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      const k = x + "," + y, st = starts[k], oasis = oasisSet.has(k);
+      s.tiles.push({ x, y, oasis,
+        owner: st ? st[0] : "neutral",
+        troops: st ? st[1] : (oasis ? 9 : 3 + Math.floor(rngNext(s) * 5)) });
+    }
+    s.gold.player += income(s, "player"); /* turn-1 income applied up front */
+    return s;
+  }
+
+  function recruit(s,f,x,y){
+    const t = tileAt(s,x,y);
+    if (s.status !== "playing") return { ok:false, reason:"game-over" };
+    if (!t || t.owner !== f)    return { ok:false, reason:"not-owner" };
+    if (s.gold[f] < RECRUIT_COST) return { ok:false, reason:"no-gold" };
+    s.gold[f] -= RECRUIT_COST; t.troops += RECRUIT_N; s.stats.recruits++;
+    return { ok:true, type:"recruit", faction:f, x, y, troops:t.troops, gold:s.gold[f] };
+  }
+
+  function attack(s,f,sx,sy,tx,ty){
+    const src = tileAt(s,sx,sy), dst = tileAt(s,tx,ty);
+    if (s.status !== "playing") return { ok:false, reason:"game-over" };
+    if (!src || !dst)           return { ok:false, reason:"out-of-bounds" };
+    if (src.owner !== f)        return { ok:false, reason:"not-owner" };
+    if (Math.abs(sx-tx) + Math.abs(sy-ty) !== 1) return { ok:false, reason:"not-adjacent" };
+    if (src.troops < 3)         return { ok:false, reason:"too-few" };
+    const send = Math.max(1, Math.floor(src.troops / 2)); /* >=1 sent, >=1 stays (troops>=3) */
+    src.troops -= send;
+    if (dst.owner === f){
+      dst.troops += send;
+      return { ok:true, type:"move", faction:f, sx, sy, tx, ty, send,
+               srcTroops:src.troops, dstTroops:dst.troops };
+    }
+    s.stats.battles++;
+    const defender = dst.owner, defTroops = dst.troops;
+    const factor = 0.8 + rngNext(s) * 0.4;               /* seeded 0.8–1.2 */
+    const loss = Math.round(defTroops * factor);
+    const survivors = send - loss;
+    if (survivors > 0){
+      dst.owner = f; dst.troops = survivors; s.stats.captures++;
+      checkEnd(s);
+      return { ok:true, type:"capture", faction:f, defender, sx, sy, tx, ty,
+               send, loss, survivors, oasis:dst.oasis, dstTroops:dst.troops };
+    }
+    const defenderLoss = Math.min(defTroops - 1, Math.max(1, Math.round(send * 0.6)));
+    dst.troops = Math.max(1, defTroops - defenderLoss);
+    checkEnd(s);
+    return { ok:true, type:"repelled", faction:f, defender, sx, sy, tx, ty,
+             send, loss, defenderLoss, dstTroops:dst.troops };
+  }
+
+  function checkEnd(s){
+    if (s.status !== "playing") return s.status;
+    if (countTiles(s,"player") === 0){ s.status = "lost"; s.endReason = "eliminated"; }
+    else if (countOases(s,"player") >= OASES.length){ s.status = "won"; s.endReason = "oases"; }
+    else if (countTiles(s,"red") === 0 && countTiles(s,"purple") === 0){
+      s.status = "won"; s.endReason = "conquest";
+    }
+    return s.status;
+  }
+
+  function score(s){
+    const base = countTiles(s,"player") * 100 + countOases(s,"player") * 250
+      + totalTroops(s,"player") * 5 + Math.floor(s.gold.player / 2) - s.turn * 10;
+    return Math.max(0, base) + (s.status === "won" ? 1000 : 0);
+  }
+
+  function beginPlayerTurn(s){
+    const amt = income(s,"player"); s.gold.player += amt; return amt;
+  }
+  function finishRound(s){ /* after both AI factions acted */
+    if (s.status !== "playing") return { turn:s.turn, income:0 };
+    s.turn++;
+    if (s.turn > MAX_TURNS){
+      if (countOases(s,"player") >= 3){ s.status = "won"; s.endReason = "turn-limit"; }
+      else { s.status = "lost"; s.endReason = "turn-limit"; }
+      return { turn:s.turn, income:0 };
+    }
+    return { turn:s.turn, income:beginPlayerTurn(s) };
+  }
+
+  function borderTiles(s,f){
+    return s.tiles.filter(t => t.owner === f &&
+      neighbors(s,t.x,t.y).some(n => n.owner !== f));
+  }
+
+  /* Generator: applies one action per yield so the UI can animate AI steps
+     with delays; aiTakeTurn drains it instantly (tests / headless). */
+  function* aiTurnGen(s,f){
+    if (s.status !== "playing" || countTiles(s,f) === 0) return;
+    const amt = income(s,f); s.gold[f] += amt;
+    yield { type:"income", faction:f, amount:amt };
+    let recruited = 0;
+    while (s.gold[f] >= RECRUIT_COST && recruited < 2 && s.status === "playing"){
+      const border = borderTiles(s,f).sort((a,b) => b.troops - a.troops);
+      if (!border.length) break;
+      const r = recruit(s,f,border[0].x,border[0].y);
+      if (!r.ok) break;
+      recruited++;
+      yield r;
+    }
+    const usedSources = new Set();
+    for (let i = 0; i < 3 && s.status === "playing"; i++){
+      let best = null;
+      for (const src of s.tiles){
+        if (src.owner !== f || src.troops < 6) continue;
+        if (usedSources.has(src.x + "," + src.y)) continue;
+        const send = Math.floor(src.troops / 2);
+        for (const dst of neighbors(s,src.x,src.y)){
+          if (dst.owner === f) continue;
+          if (send <= dst.troops * 0.9) continue;      /* only winnable-ish raids */
+          const value = (dst.oasis ? 40 : 0) + (send - dst.troops) * 4 - dst.troops;
+          if (!best || value > best.value) best = { src, dst, value };
+        }
+      }
+      if (!best) break;
+      usedSources.add(best.src.x + "," + best.src.y);
+      const r = attack(s,f,best.src.x,best.src.y,best.dst.x,best.dst.y);
+      yield { type:"attack", faction:f, sx:best.src.x, sy:best.src.y,
+              tx:best.dst.x, ty:best.dst.y, result:r };
+    }
+  }
+  function aiTakeTurn(s,f){
+    const actions = [];
+    for (const a of aiTurnGen(s,f)) actions.push(a);
+    return actions;
+  }
+
+  return { W, H, MAX_TURNS, RECRUIT_COST, RECRUIT_N, OASES, FACTIONS,
+    createGame, tileAt, neighbors, countTiles, countOases, totalTroops,
+    income, recruit, attack, checkEnd, score, beginPlayerTurn, finishRound,
+    borderTiles, aiTurnGen, aiTakeTurn, rngNext };
+})();
+/*LOGIC-END*/
+
+/* ================= I18N ================= */
+const I18N = {
+  ar: {
+    title:"مجلس القبائل: صراع الواحات", play:"▶ العب", again:"🔁 العب مجدداً",
+    resume:"▶ استئناف", restart:"🔁 لعبة جديدة", paused:"⏸️ إيقاف مؤقت",
+    help:"📜 كيف تلعب؟", close:"✔ فهمت",
+    recruit:"🐎 تجنيد +5", recruitCost:"بكلفة 20 🪙", endTurn:"إنهاء الدور ⏭️",
+    endHint:"القبائل المنافسة تتحرك بعدك",
+    gold:"ذهب", turn:"دور", oases:"واحات", tiles:"بلاطات", troops:"فرسان", score:"نقاط", best:"أفضل نتيجة",
+    oasisGoal:"🌴 سيطر على الواحات الخمس للفوز",
+    yourTurn:"⚔️ دور قبيلتك!", enemyTurn:"يتحرك الآن: ",
+    player:"قبيلتك الفيروزية", red:"قبيلة الرمال الحمراء", purple:"قبيلة الغسق البنفسجية", neutral:"محايد",
+    short:{player:"قبيلتك",red:"الرمال الحمراء",purple:"الغسق",neutral:"محايد"},
+    oasisWord:"واحة 🌴", tileWord:"بلاطة",
+    selectHint:"👆 انقر بلاطة فيروزية من بلاطاتك لاختيارها، ثم انقر بلاطة مجاورة للهجوم أو التحرك.",
+    selected:(o,tr)=>`المحددة: <b>${o}</b><br>🐎 ${tr} فارس — انقر مجاورة للهجوم`,
+    needSelect:"اختر بلاطتك أولاً 👆", noGold:"ذهبك ما يكفي! التجنيد يحتاج 20 🪙",
+    needTroops:"فرسان البلاطة قليلون — تحتاج 3 على الأقل للهجوم 🐎",
+    notAdjacent:"الهجوم على البلاطات المجاورة فقط (أعلى/أسفل/يمين/يسار)",
+    recruited:(tr)=>`جنّدت +5 فرسان، صاروا ${tr} 🐎`,
+    incomeMsg:(a)=>`💰 دخل الدور: +${a} ذهب من واحاتك وبلاطاتك`,
+    captured:(who,oasis)=> oasis ? `🌴 ${who} سيطر على واحة!` : `🏕️ ${who} احتل بلاطة جديدة!`,
+    repelled:(who)=>`🛡️ صُدّ هجوم ${who} وبقيت البلاطة لصاحبها`,
+    moved:(n)=>`🐎 نقلت ${n} فارساً إلى بلاطتك المجاورة`,
+    aiIncome:(who,a)=>`💰 ${who}: دخل +${a} ذهب`,
+    aiRecruit:(who)=>`🐎 ${who} جنّد فرساناً على حدوده`,
+    win:"🏆 النصر لقبيلتك!", lose:"🌪️ سقطت قبيلتك",
+    reasonOases:"سيطرت على الواحات الخمس كلها 🌴",
+    reasonConquest:"قضيت على القبيلتين المنافستين ⚔️",
+    reasonEliminated:"فقدت كل بلاطاتك… الصحراء لا ترحم",
+    reasonTurnWin:"انتهت الأدوار وأنت تملك أغلب الواحات 🌴",
+    reasonTurnLose:"انتهت الأدوار دون السيطرة على الواحات",
+    stScore:"النقاط", stBest:"الأفضل", stOases:"الواحات", stTurns:"الأدوار",
+    camNames:["🎥 زاوية مائلة","🎥 من الأعلى","🎥 قريبة"],
+    how:[
+      "🌴 <b>الهدف:</b> سيطر على الواحات الخمس كلها، أو اقضِ على قبيلتي الرمال الحمراء والغسق، قبل نهاية 40 دوراً.",
+      "👆 <b>الهجوم:</b> انقر بلاطتك الفيروزية ثم بلاطة مجاورة — نصف فرسانها يهاجمون (تحتاج 3 فرسان على الأقل).",
+      "🪙 <b>الدخل:</b> كل دور تكسب ذهباً: واحة ×8 + بلاطة ×2. التجنيد +5 فرسان بكلفة 20 ذهباً.",
+      "⏭️ <b>إنهاء الدور:</b> بعدك تتحرك القبيلتان المنافستان بذكاء اصطناعي — راقب حدودك!",
+      "⌨️ الأسهم + Enter للاختيار والهجوم، R تجنيد، E إنهاء دور، C كاميرا، P إيقاف."
+    ]
+  },
+  en: {
+    title:"Tribal Council: Oasis Dominion", play:"▶ Play", again:"🔁 Play Again",
+    resume:"▶ Resume", restart:"🔁 New Game", paused:"⏸️ Paused",
+    help:"📜 How to Play", close:"✔ Got it",
+    recruit:"🐎 Recruit +5", recruitCost:"costs 20 🪙", endTurn:"End Turn ⏭️",
+    endHint:"Rival tribes move after you",
+    gold:"Gold", turn:"Turn", oases:"Oases", tiles:"Tiles", troops:"Riders", score:"Score", best:"Best score",
+    oasisGoal:"🌴 Seize all five oases to win",
+    yourTurn:"⚔️ Your tribe's turn!", enemyTurn:"Now moving: ",
+    player:"Your Turquoise Tribe", red:"Red Sands Tribe", purple:"Purple Dusk Tribe", neutral:"Neutral",
+    short:{player:"Your tribe",red:"Red Sands",purple:"Purple Dusk",neutral:"Neutral"},
+    oasisWord:"Oasis 🌴", tileWord:"Tile",
+    selectHint:"👆 Tap one of your turquoise tiles, then tap a neighbouring tile to attack or move.",
+    selected:(o,tr)=>`Selected: <b>${o}</b><br>🐎 ${tr} riders — tap a neighbour`,
+    needSelect:"Select your tile first 👆", noGold:"Not enough gold! Recruiting costs 20 🪙",
+    needTroops:"Too few riders — you need at least 3 to attack 🐎",
+    notAdjacent:"You can only attack adjacent tiles (up/down/left/right)",
+    recruited:(tr)=>`Recruited +5 riders, now ${tr} 🐎`,
+    incomeMsg:(a)=>`💰 Turn income: +${a} gold from your oases and tiles`,
+    captured:(who,oasis)=> oasis ? `🌴 ${who} seized an oasis!` : `🏕️ ${who} captured a new tile!`,
+    repelled:(who)=>`🛡️ ${who}'s raid was repelled — the tile holds`,
+    moved:(n)=>`🐎 Moved ${n} riders to your neighbouring tile`,
+    aiIncome:(who,a)=>`💰 ${who}: +${a} gold income`,
+    aiRecruit:(who)=>`🐎 ${who} recruited riders on its border`,
+    win:"🏆 Victory for your tribe!", lose:"🌪️ Your tribe has fallen",
+    reasonOases:"You seized all five oases 🌴",
+    reasonConquest:"You eliminated both rival tribes ⚔️",
+    reasonEliminated:"You lost every tile… the desert shows no mercy",
+    reasonTurnWin:"Turns ended with most oases yours 🌴",
+    reasonTurnLose:"Turns ended without oasis dominion",
+    stScore:"Score", stBest:"Best", stOases:"Oases", stTurns:"Turns",
+    camNames:["🎥 Tilted view","🎥 Top view","🎥 Close view"],
+    how:[
+      "🌴 <b>Goal:</b> Seize all five oases, or eliminate the Red Sands and Purple Dusk tribes, within 40 turns.",
+      "👆 <b>Attack:</b> Tap your turquoise tile, then a neighbouring tile — half its riders raid (needs at least 3 riders).",
+      "🪙 <b>Income:</b> Every turn you earn gold: oasis ×8 + tile ×2. Recruiting +5 riders costs 20 gold.",
+      "⏭️ <b>End turn:</b> Both rival tribes then move with AI — guard your borders!",
+      "⌨️ Arrows + Enter to select/attack, R recruit, E end turn, C camera, P pause."
+    ]
+  }
+};
+let lang = "ar";
+const t = k => I18N[lang][k];
+
+/* ================= AUDIO (layered WebAudio, no files) ================= */
+const AudioX = (() => {
+  let ctx = null, master = null, windNodes = null, muted = false;
+  function ensure(){
+    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return true; }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
+      master.connect(ctx.destination);
+      return true;
+    } catch(e){ return false; }
+  }
+  function tone(freq, dur, type, vol, slideTo, delay){
+    if (!ensure()) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+    g.gain.setValueAtTime(vol || 0.18, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function noise(dur, filterFreq, vol, type, delay){
+    if (!ensure()) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const len = Math.max(1, (dur * ctx.sampleRate) | 0);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = filterFreq; f.Q.value = 1.1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol || 0.15, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+  }
+  function startWind(){
+    if (!ensure() || windNodes) return;
+    const len = 2 * ctx.sampleRate;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0); let last = 0;
+    for (let i = 0; i < len; i++){ const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
+    const g = ctx.createGain(); g.gain.value = 0.05;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.028;
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(); lfo.start();
+    windNodes = { src, lfo, g };
+  }
+  return {
+    unlock(){ if (ensure()) startWind(); },
+    get muted(){ return muted; },
+    toggleMute(){
+      muted = !muted;
+      if (master) master.gain.value = muted ? 0 : 0.9;
+      return muted;
+    },
+    select(){ tone(660, 0.09, "triangle", 0.1, 880); },
+    error(){ tone(160, 0.18, "square", 0.07, 110); },
+    drum(){ tone(120, 0.32, "sine", 0.4, 48); noise(0.16, 300, 0.12, "lowpass"); },
+    sword(){
+      noise(0.14, 3400, 0.16, "highpass");
+      tone(1900, 0.16, "square", 0.045, 1250);
+      tone(2600, 0.12, "square", 0.035, 1700, 0.05);
+      tone(90, 0.22, "sine", 0.28, 45, 0.02);
+    },
+    coins(){ tone(1320, 0.1, "sine", 0.12); tone(1760, 0.16, "sine", 0.12, null, 0.07); },
+    recruit(){ tone(392, 0.12, "triangle", 0.16); tone(523, 0.12, "triangle", 0.16, null, 0.09);
+               tone(659, 0.2, "triangle", 0.18, null, 0.18); this.drum(); },
+    capture(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,"triangle",0.17,null,i*0.09)); this.drum(); },
+    repel(){ tone(220, 0.25, "sawtooth", 0.09, 140); noise(0.2, 900, 0.1, "bandpass"); },
+    win(){ [392,523,659,784,1047,1319].forEach((f,i)=>tone(f,0.34,"triangle",0.19,null,i*0.13));
+           this.drum(); setTimeout(()=>this.drum(), 420); },
+    lose(){ [392,330,262,196].forEach((f,i)=>tone(f,0.4,"triangle",0.17,null,i*0.18)); }
+  };
+})();
+const vibrate = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){} };
+
+/* ================= 3D SCENE ================= */
+const OWNER_COLORS = { player:0x14b8a6, red:0xef4444, purple:0xa855f7, neutral:0x8d7d63 };
+const OWNER_CSS = { player:"#0f766e", red:"#dc2626", purple:"#9333ea", neutral:"#6b5d4f" };
+const TILE = 2.25;
+const tilePos = (x,y) => ({ x:(x-3)*TILE, z:(y-2)*TILE });
+const hash = (x,y) => { const v = Math.sin(x*127.1 + y*311.7) * 43758.5453; return v - Math.floor(v); };
+
+let renderer, scene, camera, clock;
+let tileViews = [];        /* [y][x] view objects */
+let pickMeshes = [];
+let selRing, cursorRing, neighborRings = [], flashRing;
+let particles = [], arrows = [];
+let camIndex = 0;
+const CAMS = [
+  { pos:[0,14.5,19.5], look:[0,0,-1.5] },
+  { pos:[0,27,5.5],    look:[0,0,0.2] },
+  { pos:[0,10.5,13],   look:[0,0,0.4] }
+];
+let camGoal = { pos:new THREE.Vector3(...CAMS[0].pos), look:new THREE.Vector3(...CAMS[0].look) };
+let camLook = new THREE.Vector3(...CAMS[0].look);
+/* Pull the camera back on narrow (portrait phone) screens so all 7 columns fit. */
+function camGoalFor(i){
+  const c = CAMS[i], pos = new THREE.Vector3(...c.pos);
+  const aspect = window.innerWidth / window.innerHeight;
+  const need = 8.45 / (Math.tan(THREE.MathUtils.degToRad(55/2)) * aspect);
+  let f = Math.max(1, need / pos.length());
+  if (i === 2) f = Math.min(f, 1.5); /* close view stays close */
+  pos.multiplyScalar(f);
+  return { pos, look:new THREE.Vector3(...c.look) };
+}
+
+function makeTroopSprite(){
+  const cv = document.createElement("canvas"); cv.width = 160; cv.height = 80;
+  const tex = new THREE.CanvasTexture(cv);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthTest:false }));
+  spr.scale.set(1.35, 0.675, 1); spr.renderOrder = 10;
+  spr.userData = { cv, tex, key:"" };
+  return spr;
+}
+function drawTroopSprite(spr, troops, owner){
+  const key = owner + ":" + troops;
+  if (spr.userData.key === key) return;
+  spr.userData.key = key;
+  const g = spr.userData.cv.getContext("2d");
+  g.clearRect(0,0,160,80);
+  g.fillStyle = OWNER_CSS[owner];
+  g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 5;
+  const r = 34;
+  g.beginPath();
+  g.moveTo(18+r, 8); g.lineTo(142-r, 8); g.arc(142-r, 40, r-8, -Math.PI/2, Math.PI/2);
+  g.lineTo(18+r, 72); g.arc(18+r, 40, r-8, Math.PI/2, Math.PI*1.5); g.closePath();
+  g.fill(); g.stroke();
+  g.fillStyle = "#fff"; g.font = "900 40px system-ui,sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 4; g.shadowOffsetY = 2;
+  g.fillText("🐎" + troops, 80, 42);
+  spr.userData.tex.needsUpdate = true;
+}
+
+function buildScene(){
+  const stage = document.getElementById("stage");
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; /* static board: refresh on syncAll only */
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  stage.appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xe8a860, 58, 115);
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 220);
+  camGoal = camGoalFor(0);
+  camera.position.copy(camGoal.pos); camLook.copy(camGoal.look); camera.lookAt(camLook);
+  clock = new THREE.Clock();
+
+  /* sunset sky dome */
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(110, 24, 14),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite:false, fog:false,
+      uniforms:{ top:{value:new THREE.Color(0x2b4a7a)}, mid:{value:new THREE.Color(0xf59e0b)},
+                 bot:{value:new THREE.Color(0x7c2d12)} },
+      vertexShader:"varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+      fragmentShader:"varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot;" +
+        "void main(){ float h=normalize(vP).y; vec3 c=h>0.18?mix(mid,top,smoothstep(0.18,0.75,h)):mix(bot,mid,smoothstep(-0.25,0.18,h));" +
+        " gl_FragColor=vec4(c,1.0); }"
+    }));
+  scene.add(sky);
+
+  scene.add(new THREE.HemisphereLight(0xffe3b3, 0x8a5a2b, 0.44));
+  const sun = new THREE.DirectionalLight(0xffd9a0, 1.02);
+  sun.position.set(-16, 24, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+  sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0x7dd3fc, 0.28);
+  fill.position.set(14, 10, -12); scene.add(fill);
+
+  /* desert ground + dunes + mesas */
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(70, 40),
+    new THREE.MeshStandardMaterial({ color:0xb57a34, roughness:1 }));
+  ground.rotation.x = -Math.PI/2; ground.position.y = -0.32; ground.receiveShadow = true;
+  scene.add(ground);
+  const duneMat = new THREE.MeshStandardMaterial({ color:0xc98a42, roughness:1 });
+  [[-22,-14,13,2.6],[20,-18,16,3.2],[-26,8,11,2.2],[24,12,12,2.4],[0,-30,20,3.6],[-12,24,14,2.0],[14,26,15,2.3]]
+    .forEach(d => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(d[2], 20, 12), duneMat);
+      m.scale.y = d[3]/d[2]; m.position.set(d[0], -0.4, d[1]); scene.add(m);
+    });
+  const mesaMat = new THREE.MeshStandardMaterial({ color:0x8f5226, roughness:1, flatShading:true });
+  [[-34,-26,7,6],[36,-22,9,7.5],[30,30,8,5.5],[-36,26,6,5]].forEach(d => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(d[2]*0.62, d[2], d[3], 7), mesaMat);
+    m.position.set(d[0], d[3]/2 - 0.4, d[1]); m.rotation.y = hash(d[0],d[1]) * 3; scene.add(m);
+  });
+  /* scattered rocks */
+  const rockMat = new THREE.MeshStandardMaterial({ color:0x9a7a52, roughness:1, flatShading:true });
+  for (let i = 0; i < 24; i++){
+    const a = hash(i,7) * Math.PI*2, r = 12.5 + hash(i,13) * 22;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + hash(i,3)*0.5, 0), rockMat);
+    rock.position.set(Math.cos(a)*r, 0.05, Math.sin(a)*r*0.78);
+    rock.rotation.set(hash(i,1)*3, hash(i,2)*3, hash(i,4)*3);
+    rock.castShadow = true; scene.add(rock);
+  }
+
+  /* board tiles */
+  const sand = new THREE.Color(0xc98a42);
+  for (let y = 0; y < TC.H; y++){
+    tileViews.push([]);
+    for (let x = 0; x < TC.W; x++){
+      const p = tilePos(x,y), hgt = hash(x,y);
+      const isOasis = TC.OASES.some(o => o[0]===x && o[1]===y);
+      const h = isOasis ? 0.5 : 0.62 + hgt * 0.55;
+      const grp = new THREE.Group(); grp.position.set(p.x, 0, p.z); scene.add(grp);
+
+      const boxMat = new THREE.MeshStandardMaterial({ color:sand.clone(), roughness:0.95 });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.08, h, 2.08), boxMat);
+      box.position.y = h/2 - 0.06; box.castShadow = true; box.receiveShadow = true;
+      box.userData = { x, y }; grp.add(box); pickMeshes.push(box);
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.1, 2.16),
+        new THREE.MeshStandardMaterial({ color:0x8a5a2b, roughness:1 }));
+      rim.position.y = 0.0; rim.receiveShadow = true; grp.add(rim);
+      const topY = h - 0.06;
+
+      const view = { x, y, grp, box, boxMat, topY, isOasis, phase:hash(y,x)*6.28 };
+
+      if (isOasis){
+        const water = new THREE.Mesh(new THREE.CircleGeometry(0.88, 26),
+          new THREE.MeshStandardMaterial({ color:0x0284c7, emissive:0x075985, emissiveIntensity:0.85,
+            roughness:0.25, metalness:0.1, transparent:true, opacity:0.94 }));
+        water.rotation.x = -Math.PI/2; water.position.y = topY + 0.03; grp.add(water);
+        view.water = water;
+        const grass = new THREE.Mesh(new THREE.RingGeometry(0.88, 1.04, 26),
+          new THREE.MeshStandardMaterial({ color:0x357a38, roughness:1 }));
+        grass.rotation.x = -Math.PI/2; grass.position.y = topY + 0.025; grp.add(grass);
+        view.palms = [];
+        [[-0.72,-0.62,0.5],[0.78,-0.55,-0.45],[0.15,0.82,0.15]].forEach((pp,i) => {
+          const palm = new THREE.Group(); palm.position.set(pp[0], topY, pp[1]);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 1.15, 6),
+            new THREE.MeshStandardMaterial({ color:0x8a5a2b, roughness:1 }));
+          trunk.position.y = 0.57; trunk.rotation.z = pp[2]*0.35; trunk.castShadow = true; palm.add(trunk);
+          const crown = new THREE.Group();
+          crown.position.set(-Math.sin(pp[2]*0.35)*1.05, 1.18, 0); palm.add(crown);
+          const frondMat = new THREE.MeshStandardMaterial({ color:0x1e7d32, roughness:0.9, flatShading:true });
+          for (let f = 0; f < 5; f++){
+            const frond = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.95, 4), frondMat);
+            const ang = f/5 * Math.PI*2;
+            frond.position.set(Math.cos(ang)*0.34, 0.1, Math.sin(ang)*0.34);
+            frond.rotation.set(Math.sin(ang)*1.15, 0, -Math.cos(ang)*1.15);
+            frond.scale.z = 0.32; frond.castShadow = true; crown.add(frond);
+          }
+          const dates = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6),
+            new THREE.MeshStandardMaterial({ color:0xf59e0b, emissive:0x92400e, emissiveIntensity:0.4 }));
+          dates.position.y = -0.08; crown.add(dates);
+          grp.add(palm); view.palms.push(crown);
+        });
+      } else {
+        /* a pebble on plain tiles */
+        for (let i = 0; i < 1; i++){
+          const peb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09 + hash(x+i,y)*0.1, 0), rockMat);
+          peb.position.set(-0.8 + hash(x,y+i)*1.6, topY + 0.05, -0.8 + hash(x+i*2,y+3)*1.6);
+          grp.add(peb);
+        }
+      }
+
+      /* tent (owner colour) */
+      const tentMat = new THREE.MeshStandardMaterial({ color:0x8d7d63, roughness:0.9, flatShading:true });
+      const tent = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.85, 7), tentMat);
+      cone.position.y = 0.43; cone.castShadow = true; tent.add(cone);
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6),
+        new THREE.MeshStandardMaterial({ color:0xfbbf24, emissive:0x92400e, emissiveIntensity:0.7 }));
+      finial.position.y = 0.92; tent.add(finial);
+      tent.position.set(isOasis ? -0.68 : -0.52, topY, isOasis ? 0.68 : -0.52);
+      grp.add(tent); view.tent = tent; view.tentMat = tentMat;
+
+      /* waving flag */
+      const flagGrp = new THREE.Group();
+      flagGrp.position.set(0.82, topY, -0.82);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6),
+        new THREE.MeshStandardMaterial({ color:0x6b4423, roughness:1 }));
+      pole.position.y = 0.85; pole.castShadow = true; flagGrp.add(pole);
+      const flagMat = new THREE.MeshStandardMaterial({ color:0x8d7d63, roughness:0.8,
+        side:THREE.DoubleSide, emissive:0x000000 });
+      const flagGeo = new THREE.PlaneGeometry(0.78, 0.46, 6, 1);
+      flagGeo.translate(0.39, 0, 0);
+      const flag = new THREE.Mesh(flagGeo, flagMat);
+      flag.position.y = 1.42; flagGrp.add(flag);
+      grp.add(flagGrp);
+      view.flag = flag; view.flagMat = flagMat; view.flagGrp = flagGrp;
+      view.flagBase = flagGeo.attributes.position.array.slice();
+
+      /* rider figures (pool of 4) */
+      view.figures = [];
+      const figOffsets = [[0.42,0.45],[-0.1,0.62],[0.66,-0.05],[0.05,0.05]];
+      for (let i = 0; i < 4; i++){
+        const fig = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color:0x8d7d63, roughness:0.85, flatShading:true });
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.52, 6), bodyMat);
+        body.position.y = 0.26; body.castShadow = true; fig.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8),
+          new THREE.MeshStandardMaterial({ color:0xe8b98a, roughness:0.8 }));
+        head.position.y = 0.62; fig.add(head);
+        const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 5),
+          new THREE.MeshStandardMaterial({ color:0x9ca3af, metalness:0.7, roughness:0.35 }));
+        spear.position.set(0.16, 0.5, 0); spear.rotation.z = -0.22; fig.add(spear);
+        fig.position.set(figOffsets[i][0], topY, figOffsets[i][1]);
+        fig.rotation.y = hash(x+i, y) * 6.28;
+        grp.add(fig);
+        view.figures.push({ grp:fig, bodyMat, phase:hash(i,x)*6.28 });
+      }
+
+      /* troop count sprite */
+      const spr = makeTroopSprite();
+      spr.position.set(0, topY + 1.72, 0); grp.add(spr);
+      view.sprite = spr;
+
+      tileViews[y].push(view);
+    }
+  }
+
+  /* selection / cursor / neighbour / flash rings */
+  const mkRing = (color, inner, outer) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 40),
+      new THREE.MeshBasicMaterial({ color, transparent:true, opacity:0.95, side:THREE.DoubleSide, depthTest:false }));
+    m.rotation.x = -Math.PI/2; m.renderOrder = 9; m.visible = false; scene.add(m); return m;
+  };
+  selRing = mkRing(0xfde047, 0.92, 1.08);
+  cursorRing = mkRing(0xffffff, 1.1, 1.2);
+  flashRing = mkRing(0xff2222, 0.8, 1.12);
+  for (let i = 0; i < 4; i++) neighborRings.push(mkRing(0x4ade80, 0.85, 1.0));
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camGoal = camGoalFor(camIndex);
+  });
+}
+
+const _sand = () => new THREE.Color(0xc98a42);
+function syncTile(tile){
+  const v = tileViews[tile.y][tile.x];
+  const ownerCol = new THREE.Color(OWNER_COLORS[tile.owner]);
+  const top = _sand().lerp(ownerCol, tile.owner === "neutral" ? 0.22 : 0.58);
+  if (tile.oasis) top.lerp(new THREE.Color(0x65a30d), 0.22);
+  v.boxMat.color.copy(top);
+  v.tentMat.color.copy(ownerCol).multiplyScalar(0.68);
+  v.tent.visible = tile.owner !== "neutral" || tile.troops >= 6;
+  v.flagMat.color.copy(ownerCol);
+  v.flagMat.emissive.copy(ownerCol).multiplyScalar(0.25);
+  v.flagGrp.visible = tile.owner !== "neutral";
+  const nFig = tile.owner === "neutral"
+    ? Math.min(2, Math.ceil(tile.troops / 5))
+    : Math.min(4, Math.max(1, Math.ceil(tile.troops / 5)));
+  v.figures.forEach((f,i) => {
+    f.grp.visible = i < nFig;
+    f.bodyMat.color.copy(ownerCol);
+  });
+  drawTroopSprite(v.sprite, tile.troops, tile.owner);
+}
+function syncAll(){
+  if (S) S.tiles.forEach(syncTile);
+  if (renderer) renderer.shadowMap.needsUpdate = true;
+}
+
+/* particles + arrows */
+function spawnBurst(x, y, colorHex, n, power){
+  const v = tileViews[y][x], p = tilePos(x,y);
+  for (let i = 0; i < (n || 22); i++){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14),
+      new THREE.MeshBasicMaterial({ color:colorHex, transparent:true, side:THREE.DoubleSide }));
+    m.position.set(p.x, v.topY + 0.7, p.z);
+    const a = Math.random()*Math.PI*2, sp = (0.8 + Math.random()*1.8) * (power || 1);
+    particles.push({ m, vx:Math.cos(a)*sp, vy:2.4 + Math.random()*2.6*(power||1),
+      vz:Math.sin(a)*sp, life:0, max:0.75 + Math.random()*0.4, spin:(Math.random()-0.5)*12 });
+    scene.add(m);
+  }
+}
+function spawnArrow(sx, sy, tx, ty, colorHex){
+  const a = tilePos(sx,sy), b = tilePos(tx,ty);
+  const grp = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 6),
+    new THREE.MeshBasicMaterial({ color:0xfde68a }));
+  shaft.rotation.z = Math.PI/2; grp.add(shaft);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 8),
+    new THREE.MeshBasicMaterial({ color:colorHex }));
+  tip.rotation.z = -Math.PI/2; tip.position.x = 0.55; grp.add(tip);
+  const from = new THREE.Vector3(a.x, tileViews[sy][sx].topY + 1.1, a.z);
+  const to = new THREE.Vector3(b.x, tileViews[ty][tx].topY + 0.8, b.z);
+  grp.position.copy(from);
+  grp.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+  scene.add(grp);
+  arrows.push({ grp, from, to, t:0 });
+}
+let flashUntil = 0;
+function flashTile(x, y, colorHex){
+  const v = tileViews[y][x], p = tilePos(x,y);
+  flashRing.material.color.setHex(colorHex || 0xff2222);
+  flashRing.position.set(p.x, v.topY + 0.12, p.z);
+  flashRing.visible = true;
+  flashUntil = performance.now() + 650;
+}
+
+/* ================= GAME STATE / UI FLOW ================= */
+let S = null, started = false, busy = false, paused = false;
+let selected = null;                 /* {x,y} */
+let cursor = { x:0, y:2 };
+let best = 0;
+try { best = parseInt(localStorage.getItem("tribalCouncilBest") || "0", 10) || 0; } catch(e){}
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function wait(ms){ /* pause-aware delay: AI animation truly freezes,
+                            measured in real elapsed time (frame-rate proof) */
+  let left = ms, last = performance.now();
+  while (left > 0){
+    await sleep(40);
+    const now = performance.now();
+    if (!paused) left -= (now - last);
+    last = now;
+  }
+}
+function popChip(id){ const el = $(id); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+function setEvent(msg){ $("eventLine").textContent = msg; }
+let bannerTimer = null;
+function showBanner(text, color){
+  const b = $("banner"); b.textContent = text; b.style.color = color || "#fde68a";
+  b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+}
+function floatText(x, y, text, color){
+  const p = tilePos(x,y), v = tileViews[y][x];
+  const vec = new THREE.Vector3(p.x, v.topY + 2.1, p.z).project(camera);
+  const el = document.createElement("div");
+  el.className = "floatTxt"; el.textContent = text; el.style.color = color || "#fde68a";
+  el.style.left = ((vec.x*0.5 + 0.5) * window.innerWidth) + "px";
+  el.style.top = ((-vec.y*0.5 + 0.5) * window.innerHeight) + "px";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+const factionName = f => t(f);
+
+function updateHUD(){
+  if (!S) return;
+  $("chipGold").textContent = "🪙 " + S.gold.player;
+  $("chipTurn").textContent = "🔄 " + Math.min(S.turn, TC.MAX_TURNS) + "/" + TC.MAX_TURNS;
+  $("chipOases").textContent = "🌴 " + TC.countOases(S,"player") + "/5";
+  $("chipTiles").textContent = "🏕️ " + TC.countTiles(S,"player");
+  $("chipTroops").textContent = "🐎 " + TC.totalTroops(S,"player");
+  $("chipScore").textContent = "⭐ " + TC.score(S);
+  $("oasisFill").style.width = (TC.countOases(S,"player")/5*100) + "%";
+  $("oasisTxt").textContent = t("oasisGoal") + "  " + TC.countOases(S,"player") + "/5";
+  $("recruitBtn").innerHTML = t("recruit") + "<small>" + t("recruitCost") + "</small>";
+  $("endBtn").innerHTML = t("endTurn") + "<small>" + t("endHint") + "</small>";
+  $("endBtn").disabled = busy || !started || S.status !== "playing";
+  updateSelInfo();
+}
+function updateSelInfo(){
+  const el = $("selInfo");
+  if (!S){ el.textContent = ""; return; }
+  if (selected){
+    const tile = TC.tileAt(S, selected.x, selected.y);
+    const what = tile.oasis ? t("oasisWord") : t("tileWord");
+    el.innerHTML = t("selected")(what + " · " + t("short")[tile.owner], tile.troops);
+  } else el.textContent = t("selectHint");
+}
+function refreshRings(){
+  if (selected && S){
+    const v = tileViews[selected.y][selected.x], p = tilePos(selected.x, selected.y);
+    selRing.position.set(p.x, v.topY + 0.1, p.z); selRing.visible = true;
+    const nbs = TC.neighbors(S, selected.x, selected.y);
+    neighborRings.forEach((r,i) => {
+      if (i < nbs.length){
+        const np = tilePos(nbs[i].x, nbs[i].y);
+        r.position.set(np.x, tileViews[nbs[i].y][nbs[i].x].topY + 0.1, np.z);
+        r.material.color.setHex(nbs[i].owner === "player" ? 0x38bdf8 : 0x4ade80);
+        r.visible = true;
+      } else r.visible = false;
+    });
+  } else {
+    selRing.visible = false;
+    neighborRings.forEach(r => r.visible = false);
+  }
+  const cp = tilePos(cursor.x, cursor.y);
+  cursorRing.position.set(cp.x, tileViews[cursor.y][cursor.x].topY + 0.09, cp.z);
+  cursorRing.visible = started && !busy;
+}
+function selectTile(x, y){
+  if (!S) return false;
+  const tile = TC.tileAt(S,x,y);
+  if (!tile || tile.owner !== "player") return false;
+  selected = { x, y }; cursor = { x, y };
+  AudioX.select(); refreshRings(); updateSelInfo();
+  return true;
+}
+function deselect(){ selected = null; refreshRings(); updateSelInfo(); }
+
+function describeResult(r){
+  const who = factionName(r.faction);
+  if (r.type === "capture") return t("captured")(who, r.oasis);
+  if (r.type === "repelled") return t("repelled")(who);
+  if (r.type === "move") return t("moved")(r.send);
+  return "";
+}
+function animateAttack(r){
+  spawnArrow(r.sx, r.sy, r.tx, r.ty, OWNER_COLORS[r.faction]);
+  flashTile(r.tx, r.ty, r.type === "capture" ? 0xfbbf24 : 0xff2222);
+  if (r.type === "move"){ AudioX.drum(); }
+  else {
+    AudioX.sword();
+    spawnBurst(r.tx, r.ty, r.type === "capture" ? 0xfbbf24 : 0xef4444, r.type === "capture" ? 34 : 24, 1.15);
+    if (r.type === "capture") setTimeout(() => AudioX.capture(), 260);
+    else setTimeout(() => AudioX.repel(), 260);
+  }
+  setEvent(describeResult(r));
+}
+
+function doRecruit(){
+  if (!started || busy || paused || !S || S.status !== "playing") return { ok:false, reason:"busy" };
+  if (!selected){ setEvent(t("needSelect")); AudioX.error(); shakeEl("recruitBtn"); return { ok:false, reason:"no-selection" }; }
+  const r = TC.recruit(S, "player", selected.x, selected.y);
+  if (!r.ok){
+    setEvent(r.reason === "no-gold" ? t("noGold") : t("needSelect"));
+    AudioX.error(); shakeEl("recruitBtn"); vibrate(60);
+    return r;
+  }
+  AudioX.recruit(); vibrate(35);
+  spawnBurst(r.x, r.y, 0x2dd4bf, 20, 0.9);
+  floatText(r.x, r.y, "+5 🐎", "#5eead4");
+  setEvent(t("recruited")(r.troops));
+  syncAll(); updateHUD(); popChip("chipGold"); popChip("chipTroops");
+  return r;
+}
+function shakeEl(id){ const el = $(id); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+
+function doAttack(tx, ty){
+  if (!started || busy || paused || !S || S.status !== "playing") return { ok:false, reason:"busy" };
+  if (!selected) return { ok:false, reason:"no-selection" };
+  const r = TC.attack(S, "player", selected.x, selected.y, tx, ty);
+  if (!r.ok){
+    setEvent(r.reason === "too-few" ? t("needTroops") :
+             r.reason === "not-adjacent" ? t("notAdjacent") : t("needSelect"));
+    AudioX.error(); vibrate(60);
+    return r;
+  }
+  animateAttack(r); vibrate(r.type === "capture" ? [40,40,70] : 45);
+  if (r.type === "capture" || r.type === "move") selected = { x:tx, y:ty };
+  cursor = { x:tx, y:ty };
+  setTimeout(() => { syncAll(); updateHUD(); refreshRings(); }, 300);
+  updateHUD();
+  if (S.status !== "playing") setTimeout(showEnd, 750);
+  return r;
+}
+
+function handleTileTap(x, y){
+  if (!started || busy || paused || !S || S.status !== "playing") return;
+  cursor = { x, y };
+  const tile = TC.tileAt(S,x,y);
+  if (selected && (selected.x !== x || selected.y !== y) &&
+      Math.abs(selected.x-x) + Math.abs(selected.y-y) === 1){
+    doAttack(x, y); refreshRings(); return;
+  }
+  if (tile.owner === "player"){ selectTile(x,y); return; }
+  if (selected){
+    setEvent(t("notAdjacent")); AudioX.error(); vibrate(50);
+  } else {
+    setEvent(t("needSelect")); AudioX.error();
+  }
+  refreshRings();
+}
+
+async function endTurnFlow(){
+  if (!started || busy || paused || !S || S.status !== "playing") return;
+  busy = true; deselect(); updateHUD(); refreshRings();
+  AudioX.drum(); vibrate(30);
+  for (const f of ["red","purple"]){
+    if (S.status !== "playing") break;
+    if (TC.countTiles(S,f) === 0) continue;
+    showBanner(t("enemyTurn") + factionName(f), OWNER_CSS[f]);
+    await wait(520);
+    const gen = TC.aiTurnGen(S, f);
+    let step = gen.next();
+    while (!step.done){
+      const a = step.value;
+      if (a.type === "income"){ setEvent(t("aiIncome")(factionName(f), a.amount)); AudioX.coins(); }
+      else if (a.type === "recruit"){
+        setEvent(t("aiRecruit")(factionName(f))); AudioX.recruit();
+        spawnBurst(a.x, a.y, OWNER_COLORS[f], 16, 0.85);
+        floatText(a.x, a.y, "+5 🐎", OWNER_CSS[f]);
+        flashTile(a.x, a.y, OWNER_COLORS[f]);
+      } else if (a.type === "attack" && a.result && a.result.ok){
+        animateAttack(a.result);
+        if (a.result.defender === "player") vibrate(70);
+      }
+      await wait(450);
+      syncAll(); updateHUD();
+      if (S.status !== "playing") break;
+      step = gen.next();
+    }
+    syncAll(); updateHUD();
+  }
+  if (S.status === "playing"){
+    const r = TC.finishRound(S);
+    if (S.status === "playing"){
+      showBanner(t("yourTurn"), "#5eead4");
+      AudioX.coins(); popChip("chipGold"); popChip("chipTurn");
+      setEvent(t("incomeMsg")(r.income));
+    }
+  }
+  busy = false;
+  syncAll(); updateHUD(); refreshRings();
+  if (S.status !== "playing") showEnd();
+}
+
+function showEnd(){
+  if (!S || S.status === "playing") return;
+  const won = S.status === "won", sc = TC.score(S);
+  if (sc > best){
+    best = sc;
+    try { localStorage.setItem("tribalCouncilBest", String(best)); } catch(e){}
+  }
+  $("endEmblem").textContent = won ? "🏆" : "🌪️";
+  $("endTitle").textContent = won ? t("win") : t("lose");
+  $("endReason").textContent =
+    S.endReason === "oases" ? t("reasonOases") :
+    S.endReason === "conquest" ? t("reasonConquest") :
+    S.endReason === "eliminated" ? t("reasonEliminated") :
+    won ? t("reasonTurnWin") : t("reasonTurnLose");
+  $("stScore").textContent = sc;
+  $("stBest").textContent = best;
+  $("stOases").textContent = TC.countOases(S,"player") + "/5";
+  $("stTurns").textContent = Math.min(S.turn, TC.MAX_TURNS);
+  $("stScoreL").textContent = t("stScore"); $("stBestL").textContent = t("stBest");
+  $("stOasesL").textContent = t("stOases"); $("stTurnsL").textContent = t("stTurns");
+  $("againBtn").textContent = t("again");
+  $("endOv").style.display = "flex";
+  if (won){
+    AudioX.win(); vibrate([60,50,60,50,120]);
+    TC.OASES.forEach((o,i) => setTimeout(() => spawnBurst(o[0], o[1], 0xfbbf24, 30, 1.3), i*160));
+  } else { AudioX.lose(); vibrate(160); }
+}
+
+function newGame(seed){
+  S = TC.createGame(seed == null ? (Math.random()*0xFFFFFFFF) >>> 0 : seed);
+  selected = null; cursor = { x:0, y:2 }; busy = false; paused = false;
+  $("pauseOv").style.display = "none";
+  $("endOv").style.display = "none";
+  syncAll(); updateHUD(); refreshRings();
+  setEvent(t("incomeMsg")(TC.income(S,"player")));
+  return S;
+}
+function startGame(){
+  AudioX.unlock();
+  if (!started){
+    started = true;
+    $("menuOv").style.display = "none";
+    $("hud").style.display = "flex";
+    $("controls").style.display = "flex";
+    $("sideBtns").style.display = "flex";
+    if (!S) newGame();
+    showBanner(t("yourTurn"), "#5eead4");
+    AudioX.drum();
+    updateHUD(); refreshRings();
+  }
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  $("menuTitle").textContent = t("title");
+  $("hudTitle").textContent = t("title");
+  $("menuHow").innerHTML = t("how").map(h => "<div>" + h + "</div>").join("");
+  $("helpHow").innerHTML = t("how").map(h => "<div>" + h + "</div>").join("");
+  $("helpTitle").textContent = t("help");
+  $("helpCloseBtn").textContent = t("close");
+  $("startBtn").textContent = t("play");
+  $("menuBest").textContent = best > 0 ? "🏆 " + t("best") + ": " + best : "";
+  $("pauseTitle").textContent = t("paused");
+  $("resumeBtn").textContent = t("resume");
+  $("restartBtn").textContent = t("restart");
+  $("langBtn").textContent = lang === "ar" ? "EN" : "عربي";
+  if (S && S.status !== "playing" && $("endOv").style.display === "flex") showEnd();
+  updateHUD();
+}
+function setLang(l){ lang = (l === "en") ? "en" : "ar"; applyLang(); return lang; }
+function setPaused(p){
+  paused = !!p;
+  $("pauseOv").style.display = paused ? "flex" : "none";
+  $("pauseBtn").textContent = paused ? "▶️" : "⏸️";
+  return paused;
+}
+function cycleCamera(){
+  camIndex = (camIndex + 1) % CAMS.length;
+  camGoal = camGoalFor(camIndex);
+  setEvent(t("camNames")[camIndex]);
+  AudioX.select();
+  return camIndex;
+}
+
+/* ================= INPUT ================= */
+function bindInput(){
+  const el = renderer.domElement;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  el.addEventListener("pointerdown", ev => {
+    AudioX.unlock();
+    ndc.x = (ev.clientX / window.innerWidth) * 2 - 1;
+    ndc.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(pickMeshes, false)[0];
+    if (hit) handleTileTap(hit.object.userData.x, hit.object.userData.y);
+  });
+  el.addEventListener("touchmove", ev => ev.preventDefault(), { passive:false });
+  document.addEventListener("touchmove", ev => {
+    if (started) ev.preventDefault();
+  }, { passive:false });
+
+  $("startBtn").addEventListener("click", startGame);
+  $("againBtn").addEventListener("click", () => { AudioX.unlock(); newGame(); showBanner(t("yourTurn"), "#5eead4"); });
+  $("recruitBtn").addEventListener("click", () => { AudioX.unlock(); doRecruit(); });
+  $("endBtn").addEventListener("click", () => { AudioX.unlock(); endTurnFlow(); });
+  $("langBtn").addEventListener("click", () => setLang(lang === "ar" ? "en" : "ar"));
+  $("soundBtn").addEventListener("click", () => {
+    AudioX.unlock();
+    const m = AudioX.toggleMute();
+    $("soundBtn").textContent = m ? "🔇" : "🔊";
+    if (!m) AudioX.select();
+  });
+  $("camBtn").addEventListener("click", cycleCamera);
+  $("pauseBtn").addEventListener("click", () => { if (started) setPaused(!paused); });
+  $("resumeBtn").addEventListener("click", () => setPaused(false));
+  $("restartBtn").addEventListener("click", () => { setPaused(false); newGame(); });
+  $("helpBtn").addEventListener("click", () => { $("helpOv").style.display = "flex"; });
+  $("helpCloseBtn").addEventListener("click", () => { $("helpOv").style.display = "none"; });
+
+  document.addEventListener("keydown", ev => {
+    if (!started){
+      if (ev.code === "Enter" || ev.code === "Space"){ ev.preventDefault(); startGame(); }
+      return;
+    }
+    const move = (dx,dy) => {
+      cursor.x = Math.max(0, Math.min(TC.W-1, cursor.x + dx));
+      cursor.y = Math.max(0, Math.min(TC.H-1, cursor.y + dy));
+      AudioX.select(); refreshRings();
+    };
+    switch (ev.code){
+      case "ArrowLeft":  ev.preventDefault(); move(lang === "ar" ? 1 : -1, 0); break;
+      case "ArrowRight": ev.preventDefault(); move(lang === "ar" ? -1 : 1, 0); break;
+      case "ArrowUp":    ev.preventDefault(); move(0,-1); break;
+      case "ArrowDown":  ev.preventDefault(); move(0, 1); break;
+      case "Enter": case "Space":
+        ev.preventDefault();
+        if (!paused) handleTileTap(cursor.x, cursor.y);
+        break;
+      case "KeyR": doRecruit(); break;
+      case "KeyE": endTurnFlow(); break;
+      case "KeyC": cycleCamera(); break;
+      case "KeyP": setPaused(!paused); break;
+      case "Escape": if (paused) setPaused(false); else deselect(); break;
+    }
+  });
+}
+
+/* ================= ANIMATION LOOP ================= */
+let _frameCount = 0, _frameTime = 0, _pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+function animate(){
+  requestAnimationFrame(animate);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
+  /* adaptive quality: step pixel ratio down if frames stay slow (weak GPU) */
+  if (_pixelRatio > 1){
+    _frameCount++; _frameTime += rawDt;
+    if (_frameCount >= 60){
+      if (_frameTime / _frameCount > 0.034){
+        _pixelRatio = Math.max(1, _pixelRatio - 0.3);
+        renderer.setPixelRatio(_pixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      _frameCount = 0; _frameTime = 0;
+    }
+  }
+  const now = performance.now(), tt = now / 1000;
+  if (!paused){
+    for (let y = 0; y < TC.H; y++) for (let x = 0; x < TC.W; x++){
+      const v = tileViews[y][x];
+      if (v.flagGrp.visible){
+        const pos = v.flag.geometry.attributes.position, base = v.flagBase;
+        for (let i = 0; i < pos.count; i++){
+          const bx = base[i*3];
+          pos.array[i*3+2] = Math.sin(tt*7 + bx*5 + v.phase) * 0.09 * (bx/0.78);
+        }
+        pos.needsUpdate = true;
+        v.flagGrp.rotation.y = Math.sin(tt*0.9 + v.phase) * 0.35;
+      }
+      v.figures.forEach(f => {
+        if (f.grp.visible){
+          f.grp.position.y = v.topY + Math.abs(Math.sin(tt*3.2 + f.phase)) * 0.07;
+          f.grp.rotation.y += Math.sin(tt*1.4 + f.phase) * 0.0016;
+        }
+      });
+      if (v.water){
+        const s = 1 + Math.sin(tt*2.1 + v.phase) * 0.035;
+        v.water.scale.set(s, s, 1);
+        v.water.material.emissiveIntensity = 0.45 + Math.sin(tt*2.6 + v.phase) * 0.18;
+        v.palms.forEach((p,i) => { p.rotation.z = Math.sin(tt*1.3 + v.phase + i) * 0.05; });
+      }
+      const isSel = selected && selected.x === x && selected.y === y;
+      const targetScale = isSel ? 1.22 : 1;
+      v.sprite.scale.x += (1.35*targetScale - v.sprite.scale.x) * 0.18;
+      v.sprite.scale.y = v.sprite.scale.x * 0.5;
+      v.sprite.position.y = v.topY + 1.72 + Math.sin(tt*2 + v.phase) * 0.05;
+    }
+    if (selRing.visible){
+      const s = 1 + Math.sin(tt*5) * 0.07; selRing.scale.set(s,s,1);
+      selRing.material.opacity = 0.75 + Math.sin(tt*5) * 0.25;
+    }
+    neighborRings.forEach((r,i) => {
+      if (r.visible){ const s = 1 + Math.sin(tt*4.4 + i*1.3) * 0.09; r.scale.set(s,s,1); }
+    });
+    if (cursorRing.visible) cursorRing.material.opacity = 0.55 + Math.sin(tt*3.4) * 0.35;
+    if (flashRing.visible){
+      const s = 1 + Math.sin(tt*14) * 0.1; flashRing.scale.set(s,s,1);
+      if (now > flashUntil) flashRing.visible = false;
+    }
+    /* particles */
+    for (let i = particles.length-1; i >= 0; i--){
+      const p = particles[i]; p.life += dt;
+      p.vy -= 7.5 * dt;
+      p.m.position.x += p.vx*dt; p.m.position.y += p.vy*dt; p.m.position.z += p.vz*dt;
+      p.m.rotation.x += p.spin*dt; p.m.rotation.y += p.spin*0.7*dt;
+      p.m.material.opacity = Math.max(0, 1 - p.life/p.max);
+      if (p.life >= p.max){ scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); particles.splice(i,1); }
+    }
+    /* arrows on a parabola */
+    for (let i = arrows.length-1; i >= 0; i--){
+      const a = arrows[i]; a.t += dt / 0.38;
+      const k = Math.min(1, a.t);
+      a.grp.position.lerpVectors(a.from, a.to, k);
+      a.grp.position.y += Math.sin(k*Math.PI) * 1.15;
+      a.grp.rotation.z = Math.cos(k*Math.PI) * 0.5;
+      if (a.t >= 1){ scene.remove(a.grp); arrows.splice(i,1); }
+    }
+    /* smooth camera */
+    camera.position.lerp(camGoal.pos, 1 - Math.pow(0.0018, dt));
+    camLook.lerp(camGoal.look, 1 - Math.pow(0.0018, dt));
+    camera.lookAt(camLook);
+  }
+  renderer.render(scene, camera);
+}
+
+/* ================= TEST / DEBUG API ================= */
+window.__game = {
+  version: "1.0.0",
+  get state(){ return S; },
+  newGame(seed){ started = true; $("menuOv").style.display = "none";
+    $("hud").style.display = "flex"; $("controls").style.display = "flex";
+    $("sideBtns").style.display = "flex"; return newGame(seed); },
+  selectTile(x,y){ return selectTile(x,y); },
+  recruit(){ return doRecruit(); },
+  attack(x,y){ return doAttack(x,y); },
+  endTurn(){ return endTurnFlow(); },
+  aiTurn(faction){ const acts = TC.aiTakeTurn(S, faction); syncAll(); updateHUD(); return acts; },
+  checkEnd(){ const st = TC.checkEnd(S); syncAll(); updateHUD();
+    if (st !== "playing") showEnd(); return st; },
+  score(){ return TC.score(S); },
+  setLang(l){ return setLang(l); },
+  toggleMute(){ const m = AudioX.toggleMute();
+    $("soundBtn").textContent = m ? "🔇" : "🔊"; return m; },
+  pause(){ return setPaused(true); },
+  resume(){ return setPaused(false); },
+  /* extras for browser tests */
+  started: () => started, busy: () => busy, paused: () => paused,
+  lang: () => lang, muted: () => AudioX.muted, cam: () => camIndex,
+  best: () => best, selected: () => selected, cursor: () => cursor,
+  tileScreen(x,y){
+    const p = tilePos(x,y), v = tileViews[y][x];
+    const vec = new THREE.Vector3(p.x, v.topY + 0.4, p.z).project(camera);
+    return { x:(vec.x*0.5+0.5)*window.innerWidth, y:(-vec.y*0.5+0.5)*window.innerHeight };
+  }
+};
+
+/* ================= INIT ================= */
+buildScene();
+S = TC.createGame(20270101);   /* lively board behind the menu */
+syncAll();
+bindInput();
+applyLang();
+refreshRings();
+animate();
+</script>
+</body>
+</html>
